@@ -2,8 +2,7 @@
 
 A premium bakery storefront with a 3D cake studio. Visitors explore cakes,
 personalise a design in 3D, see an estimated total, and send the order to the
-bakery on WhatsApp. Built as a dependency-free static site (ES modules +
-Three.js via CDN).
+bakery on WhatsApp. Built as a static site with ES modules, locally bundled Three.js and local fonts.
 
 ## Run
 
@@ -28,13 +27,14 @@ index.html      Homepage — hero 3D cake + frosting swatches, catalogue section
 shop.html       Collection — filter by occasion / flavour / size
 product.html    Product detail — specs, size, WhatsApp request, studio shortcut
 studio.html     3D cake studio — 4-step design flow
+assets/         Responsive WebP cake imagery, fonts, icons and Three.js
 css/            styles.css (site) + studio.css (studio layout)
 js/
   config.js     Single catalogue: options, prices, compatibility, bakery config
   state.js      Shared design state + pricing + validation + localStorage
   cake3d.js     Three.js cake engine (round/heart, finishes, decorations, message)
   order.js      Review summary + WhatsApp message + copy fallback
-  ui.js         Header, reveals, toast, CSS cake "photos" for cards
+  ui.js         Header, reveals, toast, responsive cake images and catalogue cards
   home.js / shop.js / product.js / studio.js   Per-page controllers
 ```
 
@@ -45,8 +45,8 @@ Everything in `js/config.js` is **example content for design review**. Replace:
 - `bakery.whatsappNumber` — the real number (E.164, no `+`)
 - bakery address, hours, delivery areas, lead time, allergens
 - prices, sizes, flavour/filling combinations and compatibility
-- photography — the catalogue currently uses stylised CSS placeholders; swap in
-  bakery-approved photos. Ideally also supply a production GLB/glTF cake to
+- photography — the catalogue uses AI-generated sample images. Replace them
+  with bakery-approved photos for launch. Ideally also supply a production GLB/glTF cake to
   replace the procedural model in `cake3d.js`.
 
 ## Notes

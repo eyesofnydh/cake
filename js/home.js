@@ -1,105 +1,127 @@
-// ============================================================================
-// Homepage: hero 3D cake + frosting swatches (carried into the studio),
-// and the catalogue-driven sections.
-// ============================================================================
-
-import { CONFIG, byId, money } from "./config.js";
+import { CONFIG, byId } from "./config.js";
 import { getDesign, update } from "./state.js";
-import { CakeViewer, webglAvailable } from "./cake3d.js";
-import { initHeader, initReveals, cakePhoto, footerHTML } from "./ui.js";
+import { initHeader, initReveals, cakePhoto, productCard, footerHTML } from "./ui.js";
 
 document.getElementById("site-footer").innerHTML = footerHTML();
 initHeader();
-initReveals();
 
-// ---- Hero 3D ----------------------------------------------------------------
+const hero = document.querySelector(".hero");
+const photos = document.getElementById("hero-photos");
 const stage = document.getElementById("hero-stage");
-const poster = document.getElementById("hero-poster");
-let viewer = null;
-const design = getDesign();
+const modeButton = document.getElementById("hero-mode");
+const photoCaption = document.getElementById("hero-caption");
+const rotateTools = document.getElementById("hero-rotate");
+const swatches = document.getElementById("hero-swatches");
+const featured = CONFIG.presets.map((preset) => ({
+  preset,
+  product: CONFIG.products.find((p) => p.presetId === preset.id),
+  frosting: byId(CONFIG.frostings, preset.design.frostingId),
+}));
+let viewer;
+let showingModel = false;
 
-if (webglAvailable()) {
-  viewer = new CakeViewer(stage, {
-    interactive: true,
-    onReady: () => {
-      viewer.setDesign(getDesign());
-      // Swap poster for the live model once it has rendered its first frame.
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        poster.classList.add("hidden");
-        viewer.startIntro();
-      }));
-    },
-    onFail: showHeroFallback,
+featured.forEach(({ frosting, product }) => {
+  if (!photos.querySelector(`[data-frosting="${frosting.id}"]`)) {
+    const photo = cakePhoto(product.id, "(max-width: 700px) 100vw, 64vw");
+    photo.dataset.frosting = frosting.id;
+    photo.className = "featured-photo";
+    photo.setAttribute("aria-hidden", "true");
+    photos.appendChild(photo);
+  }
+  const button = document.createElement("button");
+  button.className = "swatch";
+  button.type = "button";
+  button.style.setProperty("--swatch", frosting.hex);
+  button.setAttribute("aria-label", `Try ${frosting.name} frosting`);
+  button.title = frosting.name;
+  button.addEventListener("click", () => {
+    update({ frostingId: frosting.id });
+    showFrosting(frosting.id);
+    if (showingModel) viewer.setDesign(getDesign());
   });
-  if (!viewer.init()) showHeroFallback();
-} else {
-  showHeroFallback();
-}
-
-function showHeroFallback() {
-  // Keep the finished-looking poster; label it so it never reads as broken.
-  poster.classList.remove("hidden");
-  poster.querySelector(".poster-cake")?.style.setProperty(
-    "background",
-    `linear-gradient(180deg, #f6dfe6 0%, ${byId(CONFIG.frostings, getDesign().frostingId).hex} 60%, #b8647e 100%)`
-  );
-}
-
-// ---- Frosting swatches (hero) ----------------------------------------------
-const swatchWrap = document.getElementById("hero-swatches");
-const heroFrostings = CONFIG.frostings.slice(0, 3); // three named swatches
-heroFrostings.forEach((f) => {
-  const b = document.createElement("button");
-  b.className = "swatch";
-  b.style.background = f.hex;
-  b.setAttribute("aria-label", `Frosting: ${f.name}`);
-  b.setAttribute("aria-pressed", String(f.id === design.frostingId));
-  b.addEventListener("click", () => selectFrosting(f.id));
-  swatchWrap.appendChild(b);
+  swatches.appendChild(button);
 });
 
-function selectFrosting(id) {
-  update({ frostingId: id });          // carries into the studio via shared state
-  [...swatchWrap.children].forEach((el, i) => el.setAttribute("aria-pressed", String(heroFrostings[i].id === id)));
-  if (viewer?.ok) viewer.setDesign(getDesign());
-  else showHeroFallback();
+function showFrosting(id) {
+  const selected = featured.find((item) => item.frosting.id === id);
+  const sample = selected || featured[0];
+  hero.dataset.tone = sample.frosting.id;
+  document.getElementById("frosting-name").textContent = byId(CONFIG.frostings, id)?.name || sample.frosting.name;
+  photoCaption.textContent = showingModel ? "Your design" : sample.preset.name;
+  featured.forEach(({ frosting }, index) => {
+    swatches.children[index].setAttribute("aria-pressed", String(frosting.id === id));
+    const photo = photos.querySelector(`[data-frosting="${frosting.id}"]`);
+    photo.classList.toggle("active", frosting.id === sample.frosting.id);
+    photo.setAttribute("aria-hidden", String(frosting.id !== sample.frosting.id));
+  });
 }
+showFrosting(getDesign().frostingId);
 
+modeButton.addEventListener("click", async () => {
+  const label = modeButton.querySelector("span");
+  if (!viewer && !showingModel) {
+    modeButton.disabled = true;
+    label.textContent = "Loading 3D…";
+    try {
+      const { CakeViewer } = await import("./cake3d.js");
+      stage.hidden = false;
+      viewer = new CakeViewer(stage, { spinButton: document.getElementById("spin-cake") });
+      if (!viewer.init()) throw new Error("3D unavailable");
+      viewer.setDesign(getDesign());
+      viewer.startIntro();
+    } catch {
+      viewer = null;
+      stage.hidden = true;
+      label.textContent = "3D unavailable";
+      return;
+    }
+    modeButton.disabled = false;
+  }
+  showingModel = !showingModel;
+  stage.hidden = !showingModel;
+  photos.hidden = showingModel;
+  rotateTools.hidden = !showingModel;
+  modeButton.setAttribute("aria-pressed", String(showingModel));
+  label.textContent = showingModel ? "View photo" : "View in 3D";
+  if (showingModel) viewer.setDesign(getDesign());
+  else viewer.setSpinning(false);
+  showFrosting(getDesign().frostingId);
+});
 document.getElementById("rot-left").addEventListener("click", () => viewer?.rotateBy(-0.6));
 document.getElementById("rot-right").addEventListener("click", () => viewer?.rotateBy(0.6));
 
-// ---- Occasions --------------------------------------------------------------
-const occGrid = document.getElementById("occasion-grid");
-CONFIG.occasions.forEach((o) => {
-  const a = document.createElement("a");
-  a.className = "occasion";
-  a.href = `shop.html?occasion=${o.id}`;
-  a.innerHTML = `<div class="occ-bg" style="background:radial-gradient(120% 90% at 50% 20%, ${shadeMix(o.accent)} , ${o.accent})"></div><h3>${o.name}</h3>`;
-  occGrid.appendChild(a);
+const track = document.getElementById("ribbon-track");
+const flavours = [...CONFIG.flavours.map((f) => f.name), "Raspberry blush"];
+const list = document.createElement("div");
+list.className = "ribbon-list";
+flavours.forEach((name) => {
+  const item = document.createElement("span");
+  item.textContent = name;
+  list.appendChild(item);
+});
+const copy = list.cloneNode(true);
+copy.setAttribute("aria-hidden", "true");
+track.append(list, copy);
+const pause = document.getElementById("ribbon-control");
+pause.addEventListener("click", () => {
+  const paused = track.classList.toggle("paused");
+  pause.setAttribute("aria-label", paused ? "Play flavour ribbon" : "Pause flavour ribbon");
+  pause.firstElementChild.textContent = paused ? "▷" : "Ⅱ";
 });
 
-// ---- Best sellers -----------------------------------------------------------
+const occasionPhotos = { birthday: "classic-vanilla", anniversary: "berry-celebration", wedding: "wedding-tier", celebration: "lemon-dream" };
+const occGrid = document.getElementById("occasion-grid");
+CONFIG.occasions.forEach((occasion) => {
+  const link = document.createElement("a");
+  link.className = "occasion";
+  link.href = `shop.html?occasion=${occasion.id}`;
+  link.innerHTML = `<h3>${occasion.name}</h3><span aria-hidden="true">↗</span>`;
+  link.prepend(cakePhoto(occasionPhotos[occasion.id]));
+  occGrid.appendChild(link);
+});
+
 const bestGrid = document.getElementById("bestsellers-grid");
 CONFIG.products.filter((p) => p.bestSeller).forEach((p) => bestGrid.appendChild(productCard(p)));
-
-function productCard(p) {
-  const a = document.createElement("a");
-  a.className = "card";
-  a.href = `product.html?id=${p.id}`;
-  const media = document.createElement("div");
-  media.className = "card-media";
-  media.appendChild(cakePhoto(p.frostingId, "Sample photo"));
-  a.appendChild(media);
-  const priceStr = p.quoteOnly ? `<span class="price">Quote</span>` : `<span class="price"><small>from</small> ${money(p.startingPrice)}</span>`;
-  const body = document.createElement("div");
-  body.className = "card-body";
-  body.innerHTML = `
-    <h3>${p.name}</h3>
-    <p class="muted" style="font-size:0.9rem;margin:0">${p.note}</p>
-    <div class="card-meta">${priceStr}<span class="servings">~${p.servings} servings</span></div>`;
-  a.appendChild(body);
-  return a;
-}
 
 // ---- Studio feature presets -------------------------------------------------
 const presetGrid = document.getElementById("preset-grid");
@@ -108,7 +130,7 @@ CONFIG.presets.forEach((pr) => {
   card.className = "preset-card";
   const media = document.createElement("div");
   media.className = "card-media";
-  media.appendChild(cakePhoto(pr.design.frostingId, "Preset"));
+  media.appendChild(cakePhoto(CONFIG.products.find((p) => p.presetId === pr.id).id));
   const finish = byId(CONFIG.finishes, pr.design.finishId).name;
   const decoNames = pr.design.decorations.map((d) => byId(CONFIG.decorations, d.id).name);
   card.appendChild(media);
@@ -125,14 +147,9 @@ CONFIG.presets.forEach((pr) => {
 
 // ---- Gallery ----------------------------------------------------------------
 const gallery = document.getElementById("gallery");
-const galleryFrostings = ["blush", "cocoa", "vanilla", "lavender", "pistachio", "blush"];
-galleryFrostings.forEach((fid, i) => {
+CONFIG.products.forEach((p) => {
   const fig = document.createElement("figure");
-  const media = document.createElement("div");
-  media.className = "card-media";
-  media.style.height = `${180 + (i % 3) * 50}px`;
-  media.appendChild(cakePhoto(fid, "Our kitchen"));
-  fig.appendChild(media);
+  fig.appendChild(cakePhoto(p.id, "(max-width: 700px) 50vw, 22vw"));
   gallery.appendChild(fig);
 });
 
@@ -165,8 +182,9 @@ info.forEach(([h, body]) => {
   infoGrid.appendChild(d);
 });
 
-function shadeMix(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  const r = Math.min(255, (n >> 16) + 50), g = Math.min(255, ((n >> 8) & 255) + 40), bb = Math.min(255, (n & 255) + 40);
-  return `#${((r << 16) | (g << 8) | bb).toString(16).padStart(6, "0")}`;
-}
+
+document.querySelectorAll(".card, .occasion, .preset-card, .gallery figure").forEach((card, i) => {
+  card.classList.add("reveal");
+  card.style.setProperty("--delay", `${(i % 3) * 65}ms`);
+});
+initReveals();

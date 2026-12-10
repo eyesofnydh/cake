@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <symbol id="cake" viewBox="0 0 36 36">
+    <g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 18l20-7 8 7v11H4zM4 18l19 2 9-2M4 24c3-3 4 3 7 0s4 3 7 1 4 2 6 0l8-3M2.5 30.5l21.5 3 10-3"/>
+      <circle cx="21" cy="9" r="3.2" fill="currentColor"/><path d="M21 6c.5-2.7 2-4.2 5-4"/>
+    </g>
+  </symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="diagonal" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="cube" viewBox="0 0 24 24"><path d="m12 2.5 8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3zm-8 5 8 4.6 8-4.6M12 12v9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+</svg>

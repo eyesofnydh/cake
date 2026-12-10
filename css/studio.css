@@ -12,11 +12,16 @@
 /* Preview column (sticky on desktop) */
 .studio-preview {
   position: sticky; top: 72px; height: calc(100vh - 72px);
-  background: radial-gradient(90% 70% at 50% 35%, #fff 0%, var(--ivory) 55%, var(--ivory-2) 100%);
+  background: radial-gradient(ellipse at 30% 22%, #fff1e8, #f1d4ce 83%);
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   padding: 1.5rem; overflow: hidden;
 }
-.studio-preview .cake-stage { max-width: 560px; }
+.studio-preview .cake-stage { max-width: 680px; border-radius: var(--radius); }
+.cake-poster { position: absolute; inset: 0; z-index: 1; transition: opacity .45s var(--ease); pointer-events: none; }
+.cake-poster.hidden { opacity: 0; }
+.studio-still { width: 100%; height: 100%; object-fit: cover; }
+.studio-preview:has(#fallback-note:not([hidden])) { position: static; height: auto; }
+.studio-preview:has(#fallback-note:not([hidden])) .cake-stage { aspect-ratio: 1.5; height: auto !important; }
 .preview-tools { display: flex; gap: 0.5rem; align-items: center; margin-top: 0.5rem; flex-wrap: wrap; justify-content: center; }
 
 /* Options column */
@@ -126,10 +131,24 @@
 
 @media (max-width: 920px) {
   .studio { grid-template-columns: 1fr; }
-  .studio-preview { position: sticky; top: 72px; height: 42vh; min-height: 280px; z-index: 30; border-bottom: 1px solid var(--line-solid); }
+  .studio-preview { position: relative; top: auto; height: clamp(240px, 43svh, 400px); min-height: 0; z-index: 30; border-bottom: 1px solid var(--line-solid); }
   .studio-options { max-width: none; padding-bottom: 2rem; }
   .preview-tools .btn-reset-label { display: none; }
   .sticky-bar { display: flex; }
   .desktop-review-btn { display: none; }
 }
 @media (min-width: 921px) { .sticky-bar { display: none !important; } }
+
+.studio-options { min-width: 0; scroll-margin-top: 1rem; }
+.step-panel { padding-block: .25rem; }
+.option[aria-pressed="true"] { padding-right: 1.85rem; }
+.review-row dd { overflow-wrap: anywhere; }
+#preset-row .swatch-lg .dot { width: 76px; height: 58px; border-radius: 12px; background-size: cover !important; background-position: center !important; }
+@media (max-width: 480px) {
+  .studio-preview { padding: .75rem; }
+  .stepper { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); }
+  .stepper li { min-width: 0; }
+  .step-btn { display: flex; flex-direction: column; gap: .3rem; }
+  .radio-tile { min-width: 0; }
+  .toast { bottom: 5rem; }
+}

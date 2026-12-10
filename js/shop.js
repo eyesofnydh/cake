@@ -2,8 +2,8 @@
 // Collection page: filter the catalogue by occasion, flavour and size.
 // ============================================================================
 
-import { CONFIG, byId, money } from "./config.js";
-import { initHeader, cakePhoto, footerHTML } from "./ui.js";
+import { CONFIG } from "./config.js";
+import { initHeader, productCard, footerHTML } from "./ui.js";
 
 document.getElementById("site-footer").innerHTML = footerHTML();
 initHeader();
@@ -49,28 +49,7 @@ function render() {
 
   grid.innerHTML = "";
   empty.hidden = items.length > 0;
-  items.forEach((p) => grid.appendChild(card(p)));
-}
-
-function card(p) {
-  const a = document.createElement("a");
-  a.className = "card";
-  a.href = `product.html?id=${p.id}`;
-  const media = document.createElement("div");
-  media.className = "card-media";
-  media.appendChild(cakePhoto(p.frostingId, "Sample photo"));
-  a.appendChild(media);
-  const price = p.quoteOnly ? `<span class="price">Quote</span>` : `<span class="price"><small>from</small> ${money(p.startingPrice)}</span>`;
-  const occ = byId(CONFIG.occasions, p.occasion)?.name || "";
-  const body = document.createElement("div");
-  body.className = "card-body";
-  body.innerHTML = `
-    <span class="chip" style="align-self:flex-start">${occ}</span>
-    <h3 style="margin-top:0.3rem">${p.name}</h3>
-    <p class="muted" style="font-size:0.9rem;margin:0">${p.note}</p>
-    <div class="card-meta">${price}<span class="servings">~${p.servings} servings</span></div>`;
-  a.appendChild(body);
-  return a;
+  items.forEach((p) => grid.appendChild(productCard(p)));
 }
 
 render();

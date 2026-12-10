@@ -1,10 +1,4 @@
-// ============================================================================
-// Shared UI behaviours: sticky header, mobile menu, scroll reveals, toast, and
-// a CSS "cake photo" generator used for catalogue cards (stands in for the
-// bakery's real photography during design review).
-// ============================================================================
-
-import { CONFIG, byId } from "./config.js";
+import { CONFIG, byId, money } from "./config.js";
 
 export function initHeader() {
   const header = document.querySelector(".site-header");
@@ -20,6 +14,13 @@ export function initHeader() {
       const open = links.classList.toggle("open");
       toggle.setAttribute("aria-expanded", String(open));
     });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && links.classList.contains("open")) {
+        links.classList.remove("open");
+        toggle.setAttribute("aria-expanded", "false");
+        toggle.focus();
+      }
+    });
     links.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => {
       links.classList.remove("open"); toggle.setAttribute("aria-expanded", "false");
     }));
@@ -34,8 +35,8 @@ export function initReveals() {
   }
   const io = new IntersectionObserver((entries) => {
     entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
-  }, { threshold: 0.12 });
-  els.forEach((e) => io.observe(e));
+  }, { threshold: 0, rootMargin: "0px 0px 64px" });
+  els.forEach((e) => { e.classList.add("reveal-ready"); io.observe(e); });
 }
 
 let toastTimer;
@@ -48,27 +49,41 @@ export function toast(msg) {
   toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
 }
 
-/** Build a stylised CSS "cake photo" for a card, tinted to a frosting id. */
-export function cakePhoto(frostingId, tag = "Sample") {
-  const f = byId(CONFIG.frostings, frostingId) || CONFIG.frostings[0];
-  const base = f.hex;
-  const light = shade(base, 32);
-  const dark = shade(base, -26);
-  const wrap = document.createElement("div");
-  wrap.className = "cake-photo";
-  wrap.style.background = `radial-gradient(70% 60% at 50% 38%, #fff 0%, var(--ivory-2) 72%, #e5d9c7 100%)`;
-  wrap.innerHTML = `
-    <div class="plate"></div>
-    <div class="pc" style="background:linear-gradient(180deg, ${light} 0%, ${base} 55%, ${dark} 100%)"></div>
-    <span class="photo-tag">${tag}</span>`;
-  return wrap;
+const imageDescriptions = {
+  "berry-celebration": "Cherry-topped pink buttercream cake with piped swags on a blush pedestal",
+  "classic-vanilla": "Vanilla buttercream cake with pastel sprinkles, berries and birthday candles",
+  "dark-chocolate": "Chocolate ganache drip cake with piped chocolate swirls and raspberries",
+  "red-velvet": "Red velvet cake cut to reveal red sponge and cream cheese layers",
+  "lemon-dream": "Lemon buttercream cake topped with lemon slices and curd",
+  "wedding-tier": "Two-tier ivory cake with piped swags, pearls and sugar bows",
+};
+
+export function cakePhoto(productId, sizes = "(max-width: 560px) 100vw, (max-width: 960px) 50vw, 33vw") {
+  const img = document.createElement("img");
+  img.className = "cake-photo";
+  img.width = 640;
+  img.height = 427;
+  img.loading = "lazy";
+  img.decoding = "async";
+  img.alt = imageDescriptions[productId];
+  img.sizes = sizes;
+  img.srcset = `assets/cakes/${productId}-640.webp 640w, assets/cakes/${productId}-1400.webp 1400w`;
+  img.src = `assets/cakes/${productId}-640.webp`;
+  return img;
 }
 
-function shade(hex, amt) {
-  const n = parseInt(hex.slice(1), 16);
-  let r = (n >> 16) + amt, g = ((n >> 8) & 255) + amt, b = (n & 255) + amt;
-  r = Math.max(0, Math.min(255, r)); g = Math.max(0, Math.min(255, g)); b = Math.max(0, Math.min(255, b));
-  return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, "0")}`;
+export function productCard(product) {
+  const card = document.createElement("a");
+  card.className = "card";
+  card.href = `product.html?id=${product.id}`;
+  const occasion = byId(CONFIG.occasions, product.occasion).name;
+  const price = product.quoteOnly ? "Quote on request" : `From ${money(product.startingPrice)}`;
+  card.innerHTML = `<div class="card-media"><span class="photo-label">${occasion}</span></div>
+    <div class="card-body"><div class="card-title"><h3>${product.name}</h3><span class="card-arrow" aria-hidden="true">↗</span></div>
+    <p class="muted">${product.note}</p>
+    <div class="card-meta"><span class="price">${price}</span><span class="servings">~${product.servings} servings</span></div></div>`;
+  card.firstElementChild.prepend(cakePhoto(product.id));
+  return card;
 }
 
 /** Shared footer markup, injected so it stays consistent across pages. */
@@ -77,14 +92,14 @@ export function footerHTML() {
   return `
   <div class="wrap footer-grid">
     <div>
-      <a href="index.html" class="wordmark" style="color:var(--ivory)">Cake<b style="color:#e9a9b9">Plus</b></a>
+      <a href="index.html" class="wordmark" aria-label="Cake Plus home"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#cake"></use></svg><span>Cake<span class="brand-plus">Plus</span></span></a>
       <p class="muted" style="margin-top:0.8rem;max-width:22rem">Small-batch celebration cakes, designed by you and finished by us. Request your design on WhatsApp.</p>
     </div>
     <div>
       <h4>Shop</h4>
       <a href="shop.html">Shop Cakes</a>
       <a href="studio.html">Design My Cake</a>
-      <a href="shop.html#occasions">By occasion</a>
+      <a href="index.html#occasions">By occasion</a>
     </div>
     <div>
       <h4>Visit</h4>

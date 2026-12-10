@@ -5,7 +5,6 @@
 
 import { CONFIG, byId, money, sizesForShape, fillingsForFlavour, placementsForDecoration } from "./config.js";
 import * as State from "./state.js";
-import { CakeViewer, webglAvailable } from "./cake3d.js";
 import { initHeader, toast } from "./ui.js";
 import { summarize, openWhatsApp, copyOrder } from "./order.js";
 
@@ -22,32 +21,37 @@ const poster = document.getElementById("studio-poster");
 const fallbackNote = document.getElementById("fallback-note");
 let viewer = null;
 
-if (webglAvailable()) {
-  viewer = new CakeViewer(stage, {
-    interactive: true,
-    onReady: () => {
-      viewer.setDesign(State.getDesign());
-      requestAnimationFrame(() => requestAnimationFrame(() => { poster.classList.add("hidden"); viewer.startIntro(); }));
-    },
-    onFail: showFallback,
-  });
-  if (!viewer.init()) showFallback();
-} else {
-  showFallback();
+let previewUnavailable = false;
+
+async function initPreview() {
+  try {
+    const { CakeViewer } = await import("./cake3d.js");
+    viewer = new CakeViewer(stage, { spinButton: document.getElementById("spin-cake") });
+    if (!viewer.init()) throw new Error("3D unavailable");
+    viewer.setDesign(State.getDesign());
+    requestAnimationFrame(() => {
+      poster.classList.add("hidden");
+      viewer.startIntro();
+    });
+  } catch {
+    previewUnavailable = true;
+    document.querySelector(".preview-tools").hidden = true;
+    renderFallbackSummary();
+  }
 }
 
-function showFallback() {
-  poster.classList.remove("hidden");
-  renderFallbackSummary();
-}
 function renderFallbackSummary() {
-  if (!fallbackNote) return;
   const d = State.getDesign();
-  const shape = byId(CONFIG.shapes, d.shape)?.name;
-  const frosting = byId(CONFIG.frostings, d.frostingId)?.name;
-  const finish = byId(CONFIG.finishes, d.finishId)?.name;
+  const shape = byId(CONFIG.shapes, d.shape).name;
+  const frosting = byId(CONFIG.frostings, d.frostingId).name;
+  const finish = byId(CONFIG.finishes, d.finishId).name;
+  const details = [`${shape} cake`, frosting, finish, ...d.decorations.map((x) => byId(CONFIG.decorations, x.id).name)];
+  if (d.message) details.push(`“${d.message}”`);
+  const sample = CONFIG.products.find((p) => p.name === d.productName)
+    || CONFIG.products.find((p) => p.frostingId === d.frostingId) || CONFIG.products[0];
+  poster.querySelector("img").src = `assets/cakes/${sample.id}-640.webp`;
   fallbackNote.hidden = false;
-  fallbackNote.innerHTML = `<span aria-hidden="true">🎂</span><span>3D preview isn't available on this device, so here's your design in text: <strong>${shape} ${frosting}</strong> cake, ${finish}${d.decorations.length ? ", with " + d.decorations.map((x) => byId(CONFIG.decorations, x.id).name).join(", ") : ""}${d.message ? `, message “${d.message}”` : ""}. Everything below still works.</span>`;
+  fallbackNote.textContent = `Sample photo · 3D unavailable. Your design: ${details.join(" · ")}.`;
 }
 
 document.getElementById("rot-left").addEventListener("click", () => viewer?.rotateBy(-0.6));
@@ -78,7 +82,8 @@ function renderPresets() {
     b.className = "swatch-lg";
     b.type = "button";
     b.setAttribute("aria-pressed", String(d.presetId === pr.id));
-    b.innerHTML = `<span class="dot" style="background:${byId(CONFIG.frostings, pr.design.frostingId).hex}"></span><span class="lbl">${pr.name}</span>`;
+    const photo = CONFIG.products.find((p) => p.presetId === pr.id);
+    b.innerHTML = `<span class="dot" style="background-image:url(assets/cakes/${photo.id}-640.webp)"></span><span class="lbl">${pr.name}</span>`;
     b.addEventListener("click", () => { State.applyPreset(pr.id); toast(`${pr.name} applied — your message, date and fulfilment were kept.`); });
     row.appendChild(b);
   });
@@ -308,6 +313,9 @@ function goTo(n, focus = true) {
     const panel = panels[step];
     panel.setAttribute("tabindex", "-1");
     panel.focus({ preventScroll: true });
+    if (window.matchMedia("(max-width: 920px)").matches) {
+      el("options").scrollIntoView({ block: "start", behavior: "instant" });
+    }
   }
 }
 stepBtns.forEach((b) => b.addEventListener("click", () => goTo(+b.dataset.step)));
@@ -364,9 +372,10 @@ function renderAll() {
   syncSticky();
   if (step === 3) renderReview();
   if (viewer?.ok) viewer.setDesign(State.getDesign());
-  else renderFallbackSummary();
+  else if (previewUnavailable) renderFallbackSummary();
 }
 
 State.subscribe(renderAll);
 renderAll();
 goTo(step, false);
+initPreview();

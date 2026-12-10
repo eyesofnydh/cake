@@ -8,15 +8,13 @@
   <meta property="og:title" content="Cake Plus — Make it yours" />
   <meta property="og:description" content="Design a cake in 3D and order it on WhatsApp." />
   <meta property="og:type" content="website" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Text:ital@0;1&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet" />
+  <link rel="preload" href="assets/fonts/dm-serif-text.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="css/styles.css" />
   <script type="importmap">
   {
     "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      "three": "./assets/vendor/three/three.module.min.js",
+      "three/addons/environments/RoomEnvironment.js": "./assets/vendor/three/RoomEnvironment.js"
     }
   }
   </script>
@@ -26,74 +24,80 @@
 
   <header class="site-header">
     <nav class="nav wrap" aria-label="Primary">
-      <a href="index.html" class="wordmark">Cake<b>Plus</b></a>
+      <a href="index.html" class="wordmark" aria-label="Cake Plus home"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#cake"></use></svg><span>Cake<span class="brand-plus">Plus</span></span></a>
       <ul class="nav-links" id="nav-links">
-        <li><a href="shop.html">Shop Cakes</a></li>
-        <li><a href="studio.html">Design My Cake</a></li>
-        <li><a href="#delivery">Delivery &amp; Pickup</a></li>
+        <li><a href="shop.html">Shop cakes</a></li>
+        <li><a href="studio.html">Cake studio</a></li>
+        <li><a href="#delivery">Delivery &amp; pickup</a></li>
       </ul>
       <div class="nav-cta">
-        <a href="studio.html" class="btn btn-primary">Design My Cake</a>
+        <a href="studio.html" class="btn btn-primary">Design my cake <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#diagonal"></use></svg></a>
         <button class="menu-toggle" aria-label="Menu" aria-expanded="false" aria-controls="nav-links"><span></span><span></span><span></span></button>
       </div>
     </nav>
   </header>
 
   <main id="main">
-    <!-- HERO -->
-    <section class="hero" aria-labelledby="hero-title">
+    <section class="hero" aria-labelledby="hero-title" data-tone="blush">
       <div class="wrap hero-grid">
         <div class="hero-copy">
-          <p class="eyebrow">Celebration cakes, designed by you</p>
-          <h1 id="hero-title">Make it <em>yours.</em></h1>
+          <p class="eyebrow hero-kicker">Small-batch cake studio</p>
+          <h1 id="hero-title">Make it<br><em>yours.</em><span class="headline-spark" aria-hidden="true">✧</span></h1>
           <p class="hero-lede">Rotate your cake in 3D, pick your frosting, add decorations and a personal message, then send your design on WhatsApp.</p>
           <div class="hero-actions">
-            <a href="studio.html" class="btn btn-primary btn-lg">Design My Cake</a>
-            <a href="shop.html" class="btn btn-secondary btn-lg">Shop Cakes</a>
+            <a href="studio.html" class="btn btn-primary btn-lg">Design my cake <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#arrow"></use></svg></a>
+            <a href="shop.html" class="btn btn-secondary btn-lg">Shop cakes</a>
           </div>
-          <div class="hero-controls" id="hero-controls">
+          <div class="frosting-picker">
             <div class="swatches" role="group" aria-label="Try a frosting colour" id="hero-swatches"></div>
-            <div class="rotate-btns" role="group" aria-label="Rotate the cake">
-              <button class="icon-btn" id="rot-left" aria-label="Rotate left">↺</button>
-              <button class="icon-btn" id="rot-right" aria-label="Rotate right">↻</button>
-            </div>
-            <span class="drag-hint" aria-hidden="true">↔ Drag to rotate</span>
+            <div><span class="micro">Try a frosting</span><span id="frosting-name" aria-live="polite">Raspberry Blush</span></div>
           </div>
         </div>
-
         <div class="hero-stage">
-          <div class="cake-stage" id="hero-stage">
-            <div class="cake-poster" id="hero-poster" aria-hidden="true"><div class="poster-cake"></div></div>
+          <div class="hero-photos" id="hero-photos">
+            <img class="featured-photo active" data-frosting="blush" src="assets/cakes/berry-hero-1400.webp" srcset="assets/cakes/berry-hero-640.webp 640w, assets/cakes/berry-hero-1400.webp 1400w" sizes="(max-width: 700px) 100vw, 64vw" fetchpriority="high" width="1400" height="933" alt="Pink buttercream cake with piped swags and cherries on a scalloped stand">
+          </div>
+          <div class="cake-stage" id="hero-stage" hidden></div>
+          <div class="bakery-seal" aria-hidden="true">
+            <svg viewBox="0 0 100 100"><defs><path id="seal-ring" d="M50 50m-35 0a35 35 0 1 1 70 0a35 35 0 1 1-70 0"/></defs><text><textPath href="#seal-ring" textLength="219">CAKE PLUS ✦ CAKE PLUS ✦ </textPath></text></svg>
+            <span>cp</span>
+          </div>
+          <div class="stage-toolbar">
+            <div class="cake-caption"><span class="caption-rule"></span><span id="hero-caption">Berry Blush</span></div>
+            <button type="button" class="stage-toggle" id="hero-mode" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#cube"></use></svg><span>View in 3D</span></button>
+          </div>
+          <div class="rotate-tools" id="hero-rotate" hidden>
+            <span class="drag-label">Drag to rotate</span>
+            <button class="icon-btn" id="rot-left" aria-label="Rotate cake left">↶</button>
+            <button class="btn btn-ghost turntable" id="spin-cake" type="button" aria-pressed="false">Auto-rotate</button>
+            <button class="icon-btn" id="rot-right" aria-label="Rotate cake right">↷</button>
           </div>
         </div>
       </div>
     </section>
+    <div class="flavour-ribbon">
+      <div class="ribbon-window"><div class="ribbon-track" id="ribbon-track"></div></div>
+      <button class="ribbon-control" type="button" aria-label="Pause flavour ribbon" id="ribbon-control"><span aria-hidden="true">Ⅱ</span></button>
+    </div>
 
-    <!-- SHOP BY OCCASION -->
-    <section id="occasions" aria-labelledby="occ-title">
+    <section class="featured-section" aria-labelledby="best-title">
       <div class="wrap">
-        <div class="section-head reveal">
-          <p class="eyebrow">Find a reason</p>
-          <h2 id="occ-title">Shop by occasion</h2>
-          <p class="muted">Every cake can be customised — start from an occasion and make it your own.</p>
+        <div class="collection-heading reveal">
+          <div><p class="eyebrow">The best sellers</p><h2 id="best-title">Bakery <em>favourites.</em></h2></div>
+          <a class="text-link" href="shop.html">Shop all cakes <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#arrow"></use></svg></a>
         </div>
-        <div class="grid grid-4 reveal" id="occasion-grid"></div>
+        <div class="grid grid-3" id="bestsellers-grid"></div>
       </div>
     </section>
-
-    <!-- BEST SELLERS -->
-    <section class="bg-blush" aria-labelledby="best-title">
+    <section class="occasion-section" id="occasions" aria-labelledby="occ-title">
       <div class="wrap">
-        <div class="section-head reveal">
-          <p class="eyebrow">Loved by regulars</p>
-          <h2 id="best-title">Best sellers</h2>
-        </div>
-        <div class="grid grid-3 reveal" id="bestsellers-grid"></div>
+        <div class="section-head reveal"><h2 id="occ-title">Shop by <em>occasion.</em></h2></div>
+        <div class="grid grid-4" id="occasion-grid"></div>
       </div>
     </section>
 
     <!-- STUDIO FEATURE -->
-    <section aria-labelledby="studio-title">
+    <section class="preset-section" aria-labelledby="studio-title">
       <div class="wrap">
         <div class="section-head reveal">
           <p class="eyebrow">The 3D cake studio</p>

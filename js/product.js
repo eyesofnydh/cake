@@ -24,18 +24,11 @@ if (!p) {
   const filling = byId(CONFIG.fillings, p.fillingId);
   const sizes = p.quoteOnly ? CONFIG.sizes.filter((s) => s.id === "tier2") : CONFIG.sizes.filter((s) => s.shapes.includes("round") && s.id !== "tier2");
 
-  // Media column (exterior + slice)
   const media = document.createElement("div");
-  const exterior = document.createElement("div");
-  exterior.className = "card-media";
-  exterior.style.borderRadius = "var(--radius-lg)";
-  exterior.style.aspectRatio = "1/1";
-  exterior.appendChild(cakePhoto(p.frostingId, "Sample photo"));
-  const slice = document.createElement("div");
-  slice.className = "card-media";
-  slice.style.cssText = "border-radius:var(--radius);aspect-ratio:16/9;margin-top:1rem";
-  slice.appendChild(slicePhoto(p.frostingId));
-  media.append(exterior, slice);
+  media.className = "product-media";
+  const exterior = cakePhoto(p.id, "(max-width: 700px) 100vw, 50vw");
+  exterior.loading = "eager";
+  media.appendChild(exterior);
 
   // Info column
   const info = document.createElement("div");
@@ -117,19 +110,4 @@ if (!p) {
   info.querySelector("#copy").addEventListener("click", async () => { const ok = await copyOrder(getDesign()); toast(ok ? "Order details copied." : "Couldn't copy — please copy the summary manually."); });
   const studioLink = info.querySelector("#studio");
   if (studioLink) studioLink.href = p.presetId ? `studio.html?preset=${p.presetId}` : `studio.html?product=${p.id}`;
-}
-
-// A simple CSS "slice" photo to accompany the exterior.
-function slicePhoto(frostingId) {
-  const f = byId(CONFIG.frostings, frostingId) || CONFIG.frostings[0];
-  const wrap = document.createElement("div");
-  wrap.className = "cake-photo";
-  wrap.style.background = "radial-gradient(70% 70% at 50% 40%, #fff, var(--ivory-2))";
-  wrap.innerHTML = `
-    <div style="width:52%;height:62%;border-radius:8px 8px 10px 10px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column">
-      <div style="height:22%;background:${f.hex}"></div>
-      <div style="flex:1;background:repeating-linear-gradient(180deg,#f3e3c9 0 26%,#caa36f 26% 34%,#f3e3c9 34% 60%,#caa36f 60% 68%,#f3e3c9 68% 100%)"></div>
-    </div>
-    <span class="photo-tag">Slice · sample</span>`;
-  return wrap;
 }

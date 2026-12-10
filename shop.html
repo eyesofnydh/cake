@@ -5,49 +5,47 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Shop Cakes — Cake Plus</title>
   <meta name="description" content="Browse Cake Plus celebration cakes by occasion, flavour and size. Open any cake in the 3D studio to make it your own." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Text:ital@0;1&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet" />
+  <link rel="preload" href="assets/fonts/dm-serif-text.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
     <nav class="nav wrap" aria-label="Primary">
-      <a href="index.html" class="wordmark">Cake<b>Plus</b></a>
+      <a href="index.html" class="wordmark" aria-label="Cake Plus home"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#cake"></use></svg><span>Cake<span class="brand-plus">Plus</span></span></a>
       <ul class="nav-links" id="nav-links">
-        <li><a href="shop.html" aria-current="page">Shop Cakes</a></li>
-        <li><a href="studio.html">Design My Cake</a></li>
-        <li><a href="index.html#delivery">Delivery &amp; Pickup</a></li>
+        <li><a href="shop.html" aria-current="page">Shop cakes</a></li>
+        <li><a href="studio.html">Cake studio</a></li>
+        <li><a href="index.html#delivery">Delivery &amp; pickup</a></li>
       </ul>
       <div class="nav-cta">
-        <a href="studio.html" class="btn btn-primary">Design My Cake</a>
+        <a href="studio.html" class="btn btn-primary">Design my cake <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#diagonal"></use></svg></a>
         <button class="menu-toggle" aria-label="Menu" aria-expanded="false" aria-controls="nav-links"><span></span><span></span><span></span></button>
       </div>
     </nav>
   </header>
 
   <main id="main">
-    <section style="padding-bottom:1.5rem">
+    <section class="shop-intro">
       <div class="wrap">
         <div class="section-head">
           <p class="eyebrow">The collection</p>
-          <h2>Shop cakes</h2>
+          <h1>Shop <em>cakes.</em></h1>
           <p class="muted">Ready-to-order favourites. Open any cake in the studio to change the design, or request it as shown on WhatsApp.</p>
         </div>
 
-        <div class="field" style="display:flex;flex-wrap:wrap;gap:1.2rem;align-items:flex-end">
+        <div class="shop-filters">
           <div>
             <label for="f-occasion" style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:0.3rem">Occasion</label>
-            <select id="f-occasion" class="select" style="width:auto;min-width:11rem"></select>
+            <select id="f-occasion" class="select"></select>
           </div>
           <div>
             <label for="f-flavour" style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:0.3rem">Flavour</label>
-            <select id="f-flavour" class="select" style="width:auto;min-width:11rem"></select>
+            <select id="f-flavour" class="select"></select>
           </div>
           <div>
             <label for="f-size" style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:0.3rem">Size</label>
-            <select id="f-size" class="select" style="width:auto;min-width:11rem"></select>
+            <select id="f-size" class="select"></select>
           </div>
           <button class="btn btn-ghost" id="clear-filters" hidden>Clear filters ✕</button>
         </div>

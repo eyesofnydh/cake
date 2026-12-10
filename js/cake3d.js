@@ -16,7 +16,7 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { CONFIG, byId } from "./config.js";
 
-const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 // Size → geometry dimensions (world units). Two-tier stacks two rounds.
 const SIZE_GEO = {
@@ -48,8 +48,9 @@ export class CakeViewer {
     this.needsRender = true;
     this.azimuth = -0.5;         // current camera angle around the cake
     this.targetAzimuth = -0.5;   // where it is easing toward
-    this.introDone = REDUCED_MOTION;
-    this.introStart = 0;
+    this.introDone = motionPreference.matches;
+    this.spinning = false;
+    this.lastFrame = 0;
     this.tweens = [];
     this.design = null;
     this.disposed = false;
@@ -96,7 +97,7 @@ export class CakeViewer {
     const camera = new THREE.PerspectiveCamera(32, aspect, 0.1, 100);
     this.camera = camera;
     this.camDist = 6.4;
-    this.camHeight = 2.5;
+    this.camHeight = 2.95;
     this.target = new THREE.Vector3(0, 0.75, 0);
 
     // Key + fill + hemisphere — soft, warm studio feel.
@@ -116,28 +117,36 @@ export class CakeViewer {
 
     scene.add(new THREE.HemisphereLight(0xffffff, 0xd8c7b8, 0.55));
 
-    // Display surface + grounded contact shadow.
     const ground = new THREE.Mesh(
-      new THREE.CircleGeometry(7, 64),
-      new THREE.MeshStandardMaterial({ color: 0xf3ece1, roughness: 0.95, metalness: 0 })
+      new THREE.PlaneGeometry(24, 24),
+      new THREE.ShadowMaterial({ opacity: 0.15 })
     );
     ground.rotation.x = -Math.PI / 2;
-    ground.position.y = 0;
     ground.receiveShadow = true;
     scene.add(ground);
 
-    const shadowCatcher = new THREE.Mesh(
-      new THREE.CircleGeometry(7, 64),
-      new THREE.ShadowMaterial({ opacity: 0.18 })
-    );
-    shadowCatcher.rotation.x = -Math.PI / 2;
-    shadowCatcher.position.y = 0.001;
-    shadowCatcher.receiveShadow = true;
-    scene.add(shadowCatcher);
+    // Fine spatula marks catch the light without changing the frosting colour.
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 128;
+    const ctx = canvas.getContext("2d");
+    const pixels = ctx.createImageData(128, 128);
+    for (let y = 0; y < 128; y++) {
+      for (let x = 0; x < 128; x++) {
+        const ripple = Math.sin(y * .7 + Math.sin(x * Math.PI / 64) * 2);
+        const value = 128 + ripple * 16 + (Math.random() - .5) * 30;
+        const offset = (y * 128 + x) * 4;
+        pixels.data.set([value, value, value, 255], offset);
+      }
+    }
+    ctx.putImageData(pixels, 0, 0);
+    this.icingTexture = new THREE.CanvasTexture(canvas);
+    this.icingTexture.wrapS = this.icingTexture.wrapT = THREE.RepeatWrapping;
+    this.icingTexture.repeat.set(4, 2);
 
     // Root group that holds the whole cake (we rotate the CAMERA, not this, so
     // decorations/shadows stay put — but keep a pivot for convenience).
     this.cakeRoot = new THREE.Group();
+    this.cakeRoot.position.y = .32;
     scene.add(this.cakeRoot);
 
     this._positionCamera();
@@ -173,15 +182,20 @@ export class CakeViewer {
     this.frostingColor = new THREE.Color(frosting?.hex || "#D98BA0");
 
     this.frostingMat = new THREE.MeshStandardMaterial({
-      color: this.frostingColor.clone(), roughness: 0.62, metalness: 0.02,
+      color: this.frostingColor.clone(), roughness: 0.78,
+      bumpMap: this.icingTexture, bumpScale: 0.009,
     });
-    this.boardMat = new THREE.MeshStandardMaterial({ color: 0xece3d6, roughness: 0.35, metalness: 0.1 });
-
-    // Cake board / stand.
-    const board = new THREE.Mesh(new THREE.CylinderGeometry(geo.radius + 0.55, geo.radius + 0.7, 0.14, 64), this.boardMat);
-    board.position.y = 0.07;
-    board.castShadow = true; board.receiveShadow = true;
-    this.cakeRoot.add(board);
+    this.ribMat = null;
+    const porcelain = new THREE.MeshStandardMaterial({ color: 0xffebde, roughness: .29 });
+    const edge = geo.radius + .22;
+    const profile = [
+      [.001, -.32], [.55, -.32], [.6, -.285], [.58, -.25], [.34, -.22],
+      [.23, -.14], [.21, -.06], [.3, 0], [edge - .06, .04],
+      [edge, .07], [edge, .105], [edge - .04, .14], [.001, .14],
+    ].map(([r, y]) => new THREE.Vector2(r, y));
+    const plate = new THREE.Mesh(new THREE.LatheGeometry(profile, 80), porcelain);
+    plate.castShadow = plate.receiveShadow = true;
+    this.cakeRoot.add(plate);
 
     this.topY = 0;
     this.topRadius = geo.radius;
@@ -209,7 +223,7 @@ export class CakeViewer {
     this.plaque = null;
     this._updateMessage(design);
 
-    this.target.set(0, this.topY * 0.52 + 0.4, 0);
+    this.target.set(0, this.cakeRoot.position.y + this.topY * .58, 0);
   }
 
   _buildRoundTiers(geo, baseY) {
@@ -223,10 +237,37 @@ export class CakeViewer {
       mesh.castShadow = true; mesh.receiveShadow = true;
       this.cakeRoot.add(mesh);
       this.tiers.push(mesh);
+      this._pipeBorder(r - .035, y + .015, .072);
+      if (this.design.finishId !== "drip") this._pipeBorder(r - .09, y + tierH - .02, .118);
       y += tierH;
       this.topRadius = r;
     }
     this.topY = y;
+  }
+
+  _pipeBorder(radius, y, size) {
+    // A fluted piping tip leaves spiral ridges in each buttercream shell.
+    const profile = [[.02,0], [.8,.08], [1,.35], [.87,.65], [.54,.91], [.15,1.12], [.015,1.25]];
+    const geo = new THREE.LatheGeometry(profile.map(([r,h]) => new THREE.Vector2(r * size,h * size)), 48);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), z = pos.getZ(i), h = pos.getY(i) / size;
+      const radiusScale = 1 + .17 * Math.cos(8 * (Math.atan2(z,x) + h * .6));
+      pos.setXYZ(i, x * radiusScale + .28 * size * h * h, pos.getY(i), z * radiusScale);
+    }
+    geo.computeVertexNormals();
+    const count = Math.round(Math.PI * radius / size);
+    const shells = new THREE.InstancedMesh(geo, this.frostingMat, count);
+    const shell = new THREE.Object3D();
+    for (let i = 0; i < count; i++) {
+      const angle = i / count * Math.PI * 2;
+      shell.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
+      shell.rotation.y = -angle;
+      shell.updateMatrix();
+      shells.setMatrixAt(i, shell.matrix);
+    }
+    shells.castShadow = shells.receiveShadow = true;
+    this.cakeRoot.add(shells);
   }
 
   _latheCake(radius, height, edge) {
@@ -315,12 +356,23 @@ export class CakeViewer {
     const g = new THREE.Group();
     g.userData.id = id;
     if (id === "berries") {
-      const mats = [0x8e1f3a, 0x5a1030, 0x7a2b55].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.35 }));
+      const fruitMat = new THREE.MeshStandardMaterial({ color: 0xa31c35, roughness: .57 });
+      const drupelet = new THREE.SphereGeometry(.037, 8, 6);
+      const bead = new THREE.Object3D();
       for (let i = 0; i < 9; i++) {
-        const s = 0.1 + Math.random() * 0.06;
-        const b = new THREE.Mesh(new THREE.SphereGeometry(s, 16, 16), mats[i % mats.length]);
-        b.castShadow = true;
-        g.add(b);
+        const fruit = new THREE.InstancedMesh(drupelet, fruitMat, 56);
+        fruit.castShadow = true;
+        for (let j = 0; j < fruit.count; j++) {
+          const v = (j + .5) / fruit.count;
+          const latitude = Math.acos(1 - 2 * v);
+          const angle = j * 2.399963;
+          const radius = .099 * Math.sin(latitude) * (.75 + v * .4);
+          bead.position.set(radius * Math.cos(angle), .14 * Math.cos(latitude), radius * Math.sin(angle));
+          bead.updateMatrix();
+          fruit.setMatrixAt(j, bead.matrix);
+        }
+        fruit.rotation.z = Math.sin(i * 2) * .25;
+        g.add(fruit);
       }
     } else if (id === "pearls") {
       const mat = new THREE.MeshStandardMaterial({ color: 0xf5f0e6, roughness: 0.15, metalness: 0.5 });
@@ -384,7 +436,11 @@ export class CakeViewer {
     };
     if (id === "berries") {
       if (placement === "rim") ring(children.length, r - 0.12, top + 0.08, 0.02);
-      else children.forEach((c, i) => { const a = (i / children.length) * Math.PI * 2; const rr = (i % 3) * 0.12; c.position.set(Math.cos(a) * rr, top + 0.1, Math.sin(a) * rr); });
+      else children.forEach((fruit, i) => {
+        const angle = Math.PI + i * .28;
+        const radius = r * (.64 + (i % 2) * .16);
+        fruit.position.set(Math.cos(angle) * radius, top + .115, Math.sin(angle) * radius);
+      });
     } else if (id === "pearls") {
       if (placement === "side") children.forEach((c, i) => { const a = (i / children.length) * Math.PI * 2 * 3; const y = 0.25 + (i / children.length) * (top - 0.4); c.position.set(Math.cos(a) * (r + 0.02), y, Math.sin(a) * (r + 0.02)); });
       else ring(children.length, r - 0.05, top + 0.05, 0);
@@ -440,7 +496,7 @@ export class CakeViewer {
     const to = new THREE.Color(frosting.hex);
     const from = this.frostingMat.color.clone();
     this.frostingColor = to.clone();
-    const dur = REDUCED_MOTION ? 1 : 210;
+    const dur = motionPreference.matches ? 1 : 210;
     const start = performance.now();
     const tween = (now) => {
       const t = Math.min(1, (now - start) / dur);
@@ -457,18 +513,33 @@ export class CakeViewer {
   // ---- Camera / orbit --------------------------------------------------------
 
   _positionCamera() {
-    const x = Math.sin(this.azimuth) * this.camDist;
-    const z = Math.cos(this.azimuth) * this.camDist;
+    const distance = this.camDist / Math.min(1, this.camera.aspect);
+    const x = Math.sin(this.azimuth) * distance;
+    const z = Math.cos(this.azimuth) * distance;
     this.camera.position.set(x, this.camHeight, z);
     this.camera.lookAt(this.target);
   }
 
-  rotateBy(delta) { this.targetAzimuth += delta; this.introDone = true; this._kick(); }
-  resetView() { this.targetAzimuth = -0.5; this.introDone = true; this._kick(); }
+  setSpinning(enabled) {
+    this.spinning = enabled;
+    this.opts.spinButton?.setAttribute("aria-pressed", String(enabled));
+    if (enabled) {
+      this.lastFrame = performance.now();
+      this._kick();
+    }
+  }
+
+  rotateBy(delta) {
+    this.setSpinning(false);
+    this.targetAzimuth += delta;
+    this.introDone = true;
+    this._kick();
+  }
+  resetView() { this.setSpinning(false); this.targetAzimuth = -0.5; this.introDone = true; this._kick(); }
 
   startIntro() {
-    if (REDUCED_MOTION || this.introDone) return;
-    this.introStart = performance.now();
+    if (motionPreference.matches || this.introDone) return;
+    this.introDone = true;
     this.targetAzimuth = this.azimuth + 0.9; // one gentle partial turn
     this._kick();
   }
@@ -476,7 +547,9 @@ export class CakeViewer {
   _bindInput() {
     const el = this.renderer.domElement;
     el.style.touchAction = "pan-y"; // keep vertical scroll on touch
+    this.opts.spinButton?.addEventListener("click", () => this.setSpinning(!this.spinning));
     const onDown = (e) => {
+      this.setSpinning(false);
       this.introDone = true;
       this._drag = { x: (e.touches ? e.touches[0].clientX : e.clientX), az: this.targetAzimuth };
     };
@@ -514,7 +587,8 @@ export class CakeViewer {
       this._io.observe(this.container);
     }
     document.addEventListener("visibilitychange", () => { if (!document.hidden) this._kick(); });
-    window.addEventListener("resize", () => this._resize());
+    this._sizeObserver = new ResizeObserver(() => this._resize());
+    this._sizeObserver.observe(this.container);
   }
 
   _resize() {
@@ -536,16 +610,20 @@ export class CakeViewer {
     if (this.disposed || !this.ok) { this.running = false; return; }
     const now = performance.now();
 
-    // Ease azimuth toward target (light damping).
+    if (this.spinning) {
+      this.targetAzimuth += Math.min(now - this.lastFrame, 40) * .00032;
+      this.lastFrame = now;
+    }
+    // Ease button and pointer turns toward the target.
     const diff = this.targetAzimuth - this.azimuth;
-    if (Math.abs(diff) > 0.0005) { this.azimuth += diff * 0.12; this.needsRender = true; }
+    if (Math.abs(diff) > 0.0005) { this.azimuth += diff * (motionPreference.matches ? 1 : .12); this.needsRender = true; }
     else this.azimuth = this.targetAzimuth;
     this._positionCamera();
 
     // Run colour/other tweens.
     this.tweens = this.tweens.filter((t) => t(now));
 
-    const animating = Math.abs(this.targetAzimuth - this.azimuth) > 0.0005 || this.tweens.length > 0;
+    const animating = this.spinning || Math.abs(this.targetAzimuth - this.azimuth) > 0.0005 || this.tweens.length > 0;
 
     if ((this.needsRender || animating) && this.visible && !document.hidden) {
       this.renderer.render(this.scene, this.camera);
@@ -575,6 +653,8 @@ export class CakeViewer {
     this.disposed = true;
     this.running = false;
     this._io?.disconnect();
+    this._sizeObserver?.disconnect();
+    this.icingTexture?.dispose();
     if (this._input) {
       window.removeEventListener("pointermove", this._input.onMove);
       window.removeEventListener("pointerup", this._input.onUp);
