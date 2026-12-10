@@ -27,6 +27,7 @@ export function summarize(design) {
     ["Filling", filling?.name],
     ["Frosting", frosting?.name],
     ["Finish", finish?.name],
+    ["Piping colour", byId(CONFIG.frostings, design.pipingId)?.name || "Match frosting"],
     ["Decorations", decos.length ? decos.join(", ") : "None"],
     ["Message on cake", design.message ? `"${design.message}"` : "None"],
   ].filter(Boolean);
@@ -37,7 +38,7 @@ export function summarize(design) {
     design.fulfilment === "delivery" ? ["Delivery area", design.deliveryArea || "Not set"] : null,
   ].filter(Boolean);
 
-  const { total, quoteOnly } = price();
+  const { total, quoteOnly } = price(design);
   const priceLabel = quoteOnly ? "Awaiting quote" : `Estimated ${money(total)}`;
 
   return { design_rows, fulfilment_rows, priceLabel, quoteOnly, total };

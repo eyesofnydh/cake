@@ -17,6 +17,7 @@ function defaultDesign() {
     fillingId: "buttercream",
     frostingId: "blush",
     finishId: "smooth",
+    pipingId: "match",
     decorations: [],     // [{ id, placement }]
     message: "",
     date: "",
@@ -27,11 +28,15 @@ function defaultDesign() {
 
 const listeners = new Set();
 let design = load();
+reconcile();
 
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
-    if (!raw) return defaultDesign();
+    if (!raw) {
+      const first = CONFIG.presets[0];
+      return { ...defaultDesign(), ...structuredClone(first.design), presetId: first.id };
+    }
     const parsed = JSON.parse(raw);
     return { ...defaultDesign(), ...parsed };
   } catch {
@@ -96,23 +101,30 @@ export function applyPreset(presetId) {
   return [];
 }
 
-/** Apply a ready-to-order product as the studio starting point. */
+function productRecipe(p) {
+  const preset = byId(CONFIG.presets, p.presetId);
+  const size = CONFIG.sizes.find((s) => s.servings === p.servings);
+  const recipe = {
+    ...defaultDesign(), ...structuredClone(preset?.design || {}),
+    sizeId: size?.id || "s8", flavourId: p.flavourId, fillingId: p.fillingId,
+    frostingId: p.frostingId, presetId: p.presetId || null, productName: p.name,
+  };
+  if (p.id === "wedding-tier") {
+    recipe.finishId = "vintage";
+    recipe.decorations = [{ id: "pearls", placement: "rim" }, { id: "flowers", placement: "top" }];
+  }
+  return recipe;
+}
+
+/** Apply the catalogue recipe while retaining the customer's order details. */
 export function applyProduct(productId) {
   const p = byId(CONFIG.products, productId);
   if (!p) return;
-  if (p.presetId) {
-    applyPreset(p.presetId);
-    design.productName = p.name;
-  } else {
-    design = {
-      ...defaultDesign(),
-      flavourId: p.flavourId ?? design.flavourId,
-      fillingId: p.fillingId ?? design.fillingId,
-      frostingId: p.frostingId ?? design.frostingId,
-      productName: p.name,
-    };
-    reconcile();
-  }
+  design = {
+    ...productRecipe(p), message: design.message, date: design.date,
+    fulfilment: design.fulfilment, deliveryArea: design.deliveryArea,
+  };
+  reconcile();
   persist();
   notify();
 }
@@ -182,16 +194,18 @@ function reconcile() {
 
   // Frosting + finish must be real.
   if (!byId(CONFIG.frostings, design.frostingId)) design.frostingId = "blush";
+  if (!byId(CONFIG.frostings, design.pipingId)) design.pipingId = "match";
   if (!byId(CONFIG.finishes, design.finishId)) design.finishId = "smooth";
 
   // Decorations: valid id + legal placement.
-  design.decorations = design.decorations.filter((d) => byId(CONFIG.decorations, d.id));
+  design.decorations = Array.isArray(design.decorations) ? design.decorations.filter((d) => d && byId(CONFIG.decorations, d.id)) : [];
   design.decorations.forEach((d) => {
     const allowed = placementsForDecoration(d.id);
     if (!allowed.includes(d.placement)) d.placement = allowed[0];
   });
 
   // Message length.
+  if (typeof design.message !== "string") design.message = "";
   if (design.message.length > CONFIG.bakery.messageCharLimit) {
     design.message = design.message.slice(0, CONFIG.bakery.messageCharLimit);
   }
@@ -211,30 +225,44 @@ export function previewShapeChange(nextShape) {
 
 // ----- Pricing ---------------------------------------------------------------
 
-/**
- * Compute the estimated total and a line-item breakdown. Two-tier / quote-only
- * products return quoteOnly:true so the UI can mark the total as awaiting a quote.
- */
-export function price() {
-  const lines = [];
-  const size = byId(CONFIG.sizes, design.sizeId);
-  const flavour = byId(CONFIG.flavours, design.flavourId);
-  const filling = byId(CONFIG.fillings, design.fillingId);
-  const finish = byId(CONFIG.finishes, design.finishId);
+function recipeCharges(d) {
+  const charges = new Map();
+  const parts = [
+    ["size", byId(CONFIG.sizes, d.sizeId)], ["flavour", byId(CONFIG.flavours, d.flavourId)],
+    ["filling", byId(CONFIG.fillings, d.fillingId)], ["finish", byId(CONFIG.finishes, d.finishId)],
+  ];
+  for (const [key, option] of parts) {
+    if (option) charges.set(key, { label: option.name, amount: option.price });
+  }
+  for (const choice of d.decorations) {
+    const deco = byId(CONFIG.decorations, choice.id);
+    if (deco) charges.set(deco.id, { label: `${deco.name} (${choice.placement})`, amount: deco.price });
+  }
+  return charges;
+}
 
-  let total = 0;
-  if (size) { total += size.price; lines.push({ label: size.name, amount: size.price }); }
-  if (flavour && flavour.price) { total += flavour.price; lines.push({ label: flavour.name, amount: flavour.price }); }
-  if (filling && filling.price) { total += filling.price; lines.push({ label: filling.name, amount: filling.price }); }
-  if (finish && finish.price) { total += finish.price; lines.push({ label: finish.name, amount: finish.price }); }
-
-  design.decorations.forEach((d) => {
-    const deco = byId(CONFIG.decorations, d.id);
-    if (deco && deco.price) { total += deco.price; lines.push({ label: `${deco.name} (${d.placement})`, amount: deco.price }); }
-  });
-
-  // Two-tier is quote-only.
-  const quoteOnly = design.sizeId === "tier2";
-
-  return { total, lines, quoteOnly };
+/** For a catalogue cake the smallest size uses its advertised starting price.
+ *  Custom changes are the differences from that recipe at the configured option prices. */
+export function price(d = design) {
+  const selected = recipeCharges(d);
+  const product = CONFIG.products.find((p) => p.name === d.productName);
+  let lines;
+  if (product) {
+    const base = productRecipe(product);
+    const smallest = product.quoteOnly ? byId(CONFIG.sizes, "tier2") : sizesForShape(base.shape).find((s) => s.id !== "tier2");
+    base.sizeId = smallest.id;
+    const included = recipeCharges(base);
+    lines = [{ label: `${product.name} · ${smallest.name}`, amount: product.startingPrice }];
+    for (const key of new Set([...included.keys(), ...selected.keys()])) {
+      const original = included.get(key), current = selected.get(key);
+      const delta = (current?.amount || 0) - (original?.amount || 0);
+      if (delta) lines.push({ label: current?.label || `Remove ${original.label}`, amount: delta });
+    }
+  } else {
+    lines = [...selected.values()].filter((line) => line.amount);
+  }
+  return {
+    lines, total: lines.reduce((sum, line) => sum + line.amount, 0),
+    quoteOnly: d.sizeId === "tier2" || !!product?.quoteOnly,
+  };
 }

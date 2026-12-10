@@ -26,14 +26,23 @@
   </header>
 
   <main id="main">
-    <section class="shop-intro">
-      <div class="wrap">
-        <div class="section-head">
-          <p class="eyebrow">The collection</p>
-          <h1>Shop <em>cakes.</em></h1>
-          <p class="muted">Ready-to-order favourites. Open any cake in the studio to change the design, or request it as shown on WhatsApp.</p>
+    <section class="shop-hero">
+      <div class="wrap shop-hero-inner">
+        <div class="shop-copy"><p class="eyebrow">The collection</p><h1>Shop <em>cakes.</em></h1>
+          <p>From dark ganache to bright lemon curd. Explore the whole cakes, peek inside each slice, and choose your favourite.</p>
+          <a href="#collection" class="text-link">Browse the collection ↓</a>
         </div>
-
+        <a class="shop-feature" href="product.html?id=lemon-dream"><img src="assets/cakes/slice-lemon.webp" width="1200" height="800" fetchpriority="high" alt="Lemon sponge and golden curd on a cream plate"><span>Lemon Dream ↗</span></a>
+      </div>
+    </section>
+    <section class="shop-intro" id="collection">
+      <div class="wrap">
+        <div class="catalogue-heading"><h2>The <em>menu.</em></h2>
+          <div class="view-switch" role="group" aria-label="Collection photos">
+            <button data-photo="whole" aria-pressed="true">Whole cakes</button>
+            <button data-photo="slice" aria-pressed="false">Inside slices</button>
+          </div>
+        </div>
         <div class="shop-filters">
           <div>
             <label for="f-occasion" style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:0.3rem">Occasion</label>
@@ -47,6 +56,7 @@
             <label for="f-size" style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:0.3rem">Size</label>
             <select id="f-size" class="select"></select>
           </div>
+          <div><label for="f-sort">Sort by</label><select id="f-sort" class="select"><option value="">Featured</option><option value="price">Price, low to high</option><option value="name">Name, A to Z</option></select></div>
           <button class="btn btn-ghost" id="clear-filters" hidden>Clear filters ✕</button>
         </div>
       </div>
@@ -54,6 +64,7 @@
 
     <section style="padding-top:0">
       <div class="wrap">
+        <p id="result-count" class="result-count" role="status"></p>
         <div class="grid grid-3" id="shop-grid"></div>
         <div id="empty-state" hidden style="text-align:center;padding:3rem 1rem">
           <h3 style="font-size:1.6rem;margin-bottom:0.5rem">No cakes match those filters</h3>

@@ -97,14 +97,16 @@
     </section>
 
     <!-- STUDIO FEATURE -->
-    <section class="preset-section" aria-labelledby="studio-title">
-      <div class="wrap">
-        <div class="section-head reveal">
-          <p class="eyebrow">The 3D cake studio</p>
-          <h2 id="studio-title">Start from a design, make it yours</h2>
-          <p class="muted">Open a curated design in the studio, then change the frosting, finish, decorations and message.</p>
+    <section class="tasting-section" aria-labelledby="studio-title">
+      <div class="wrap tasting-grid">
+        <div class="tasting-photo" id="tasting-photo"></div>
+        <div class="tasting-copy">
+          <p class="eyebrow">From the cake studio</p>
+          <h2 id="studio-title">Inside the <em>cake.</em></h2>
+          <div class="tasting-presets" id="preset-grid" role="group" aria-label="Choose a starting design"></div>
+          <div id="tasting-recipe" aria-live="polite"></div>
+          <a href="studio.html?preset=berry-blush&amp;view=slice" class="btn btn-primary" id="tasting-link">Customise in 3D ↗</a>
         </div>
-        <div class="grid grid-3 reveal" id="preset-grid"></div>
       </div>
     </section>
 

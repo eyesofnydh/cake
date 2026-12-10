@@ -24,8 +24,8 @@ npx serve .
 
 ```
 index.html      Homepage — hero 3D cake + frosting swatches, catalogue sections
-shop.html       Collection — filter by occasion / flavour / size
-product.html    Product detail — specs, size, WhatsApp request, studio shortcut
+shop.html       Collection — whole and slice photos, filters and sorting
+product.html    Product detail — gallery, sizing, estimate and studio handoff
 studio.html     3D cake studio — 4-step design flow
 assets/         Responsive WebP cake imagery, fonts, icons and Three.js
 css/            styles.css (site) + studio.css (studio layout)
@@ -33,6 +33,7 @@ js/
   config.js     Single catalogue: options, prices, compatibility, bakery config
   state.js      Shared design state + pricing + validation + localStorage
   cake3d.js     Three.js cake engine (round/heart, finishes, decorations, message)
+  slice3d.js    Layered slice made from the selected sponge, filling and icing
   order.js      Review summary + WhatsApp message + copy fallback
   ui.js         Header, reveals, toast, responsive cake images and catalogue cards
   home.js / shop.js / product.js / studio.js   Per-page controllers

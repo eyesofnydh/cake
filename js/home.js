@@ -1,6 +1,6 @@
 import { CONFIG, byId } from "./config.js";
 import { getDesign, update } from "./state.js";
-import { initHeader, initReveals, cakePhoto, productCard, footerHTML } from "./ui.js";
+import { initHeader, initReveals, cakePhoto, slicePhoto, productCard, footerHTML } from "./ui.js";
 
 document.getElementById("site-footer").innerHTML = footerHTML();
 initHeader();
@@ -125,31 +125,36 @@ CONFIG.products.filter((p) => p.bestSeller).forEach((p) => bestGrid.appendChild(
 
 // ---- Studio feature presets -------------------------------------------------
 const presetGrid = document.getElementById("preset-grid");
-CONFIG.presets.forEach((pr) => {
-  const card = document.createElement("div");
-  card.className = "preset-card";
-  const media = document.createElement("div");
-  media.className = "card-media";
-  media.appendChild(cakePhoto(CONFIG.products.find((p) => p.presetId === pr.id).id));
-  const finish = byId(CONFIG.finishes, pr.design.finishId).name;
-  const decoNames = pr.design.decorations.map((d) => byId(CONFIG.decorations, d.id).name);
-  card.appendChild(media);
-  const body = document.createElement("div");
-  body.className = "card-body";
-  body.innerHTML = `
-    <h3>${pr.name}</h3>
-    <p class="muted" style="font-size:0.9rem">${pr.blurb}</p>
-    <div class="chips"><span class="chip">${byId(CONFIG.frostings, pr.design.frostingId).name}</span><span class="chip">${finish}</span>${decoNames.map((n) => `<span class="chip">${n}</span>`).join("")}</div>
-    <a href="studio.html?preset=${pr.id}" class="btn btn-primary" style="margin-top:0.9rem">Open in studio</a>`;
-  card.appendChild(body);
-  presetGrid.appendChild(card);
+function showRecipe(preset) {
+  const product = CONFIG.products.find((p) => p.presetId === preset.id);
+  const flavour = byId(CONFIG.flavours, preset.design.flavourId).name;
+  const filling = byId(CONFIG.fillings, preset.design.fillingId).name;
+  const finish = byId(CONFIG.finishes, preset.design.finishId).name;
+  document.getElementById("tasting-photo").replaceChildren(slicePhoto(product));
+  document.getElementById("tasting-recipe").innerHTML = `<h3>${preset.name}</h3><dl class="tasting-notes"><div><dt>Sponge</dt><dd>${flavour}</dd></div><div><dt>Filling</dt><dd>${filling}</dd></div><div><dt>Finish</dt><dd>${finish}</dd></div></dl>`;
+  document.getElementById("tasting-link").href = `studio.html?preset=${preset.id}&view=slice`;
+  for (const b of presetGrid.children) b.setAttribute("aria-pressed", String(b.dataset.preset === preset.id));
+}
+CONFIG.presets.forEach((preset) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "recipe-pill";
+  b.dataset.preset = preset.id;
+  b.textContent = preset.name;
+  b.addEventListener("click", () => showRecipe(preset));
+  presetGrid.appendChild(b);
 });
+showRecipe(CONFIG.presets[0]);
 
 // ---- Gallery ----------------------------------------------------------------
 const gallery = document.getElementById("gallery");
 CONFIG.products.forEach((p) => {
   const fig = document.createElement("figure");
-  fig.appendChild(cakePhoto(p.id, "(max-width: 700px) 50vw, 22vw"));
+  const link = document.createElement("a");
+  link.href = `product.html?id=${p.id}`;
+  link.setAttribute("aria-label", `View ${p.name}`);
+  link.appendChild(cakePhoto(p.id, "(max-width: 700px) 50vw, 22vw"));
+  fig.appendChild(link);
   gallery.appendChild(fig);
 });
 

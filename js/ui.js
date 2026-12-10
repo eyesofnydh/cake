@@ -72,17 +72,32 @@ export function cakePhoto(productId, sizes = "(max-width: 560px) 100vw, (max-wid
   return img;
 }
 
-export function productCard(product) {
+export function slicePhoto(product) {
+  const img = document.createElement("img");
+  img.className = "cake-photo";
+  img.width = 1200;
+  img.height = 800;
+  img.loading = "lazy";
+  img.decoding = "async";
+  img.src = `assets/cakes/slice-${product.slicePhoto}.webp`;
+  const sponge = byId(CONFIG.flavours, product.flavourId).name;
+  const filling = byId(CONFIG.fillings, product.fillingId).name;
+  img.alt = `A slice of ${sponge.toLowerCase()} sponge with ${filling.toLowerCase()} between the layers`;
+  return img;
+}
+
+export function productCard(product, view = "whole") {
   const card = document.createElement("a");
   card.className = "card";
   card.href = `product.html?id=${product.id}`;
   const occasion = byId(CONFIG.occasions, product.occasion).name;
   const price = product.quoteOnly ? "Quote on request" : `From ${money(product.startingPrice)}`;
+  const servings = product.quoteOnly ? `${product.servings} servings` : `${CONFIG.sizes[0].servings}–${Math.max(...CONFIG.sizes.filter((s) => s.id !== "tier2").map((s) => s.servings))} servings`;
   card.innerHTML = `<div class="card-media"><span class="photo-label">${occasion}</span></div>
     <div class="card-body"><div class="card-title"><h3>${product.name}</h3><span class="card-arrow" aria-hidden="true">↗</span></div>
     <p class="muted">${product.note}</p>
-    <div class="card-meta"><span class="price">${price}</span><span class="servings">~${product.servings} servings</span></div></div>`;
-  card.firstElementChild.prepend(cakePhoto(product.id));
+    <div class="card-meta"><span class="price">${price}</span><span class="servings">${servings}</span></div></div>`;
+  card.firstElementChild.prepend(view === "slice" ? slicePhoto(product) : cakePhoto(product.id));
   return card;
 }
 

@@ -37,9 +37,20 @@
 
   <main class="studio">
     <!-- PREVIEW -->
-    <div class="studio-preview">
-      <div class="cake-stage" id="studio-stage" style="width:100%;height:100%">
+    <div class="studio-preview" id="preview" tabindex="-1">
+      <div class="stage-heading">
+        <h1>Cake <em>studio.</em></h1>
+        <div class="view-switch" role="group" aria-label="Cake preview">
+          <button type="button" data-view="whole" aria-pressed="true">Whole cake</button>
+          <button type="button" data-view="slice" aria-pressed="false">Inside slice</button>
+        </div>
+      </div>
+      <div class="cake-stage" id="studio-stage">
         <div class="cake-poster" id="studio-poster" aria-hidden="true"><img class="studio-still" alt="" width="640" height="427" src="assets/cakes/berry-celebration-640.webp"></div>
+      </div>
+      <div id="slice-schematic" hidden>
+        <div class="slice-diagram" role="img" id="slice-diagram"></div>
+        <span>Layer preview</span>
       </div>
       <div class="preview-tools">
         <button class="icon-btn" id="rot-left" aria-label="Rotate left">↺</button>
@@ -47,27 +58,33 @@
         <button class="btn btn-ghost turntable" id="spin-cake" type="button" aria-pressed="false">Auto-rotate</button>
         <button class="btn btn-ghost" id="reset-view"><span class="btn-reset-label">Reset view</span><span aria-hidden="true" style="margin-left:2px">⟳</span></button>
       </div>
+      <div class="preview-zoom"><label for="preview-zoom">Zoom</label><input type="range" id="preview-zoom" min="80" max="140" step="5" value="100"></div>
+      <div class="recipe-caption">
+        <div><span class="micro" id="preview-caption-label">Your design</span><h2 id="preview-name"></h2><p id="preview-detail"></p></div>
+        <div class="preview-estimate"><span class="micro">Estimate</span><strong id="preview-price"></strong></div>
+      </div>
+      <a class="edit-mobile" href="#options">Edit design ↓</a>
       <p id="fallback-note" class="notice" hidden style="margin-top:1rem;max-width:30rem"></p>
     </div>
 
     <!-- OPTIONS -->
     <div class="studio-options" id="options">
-      <ol class="stepper" id="stepper" role="tablist" aria-label="Design steps">
-        <li><button class="step-btn" data-step="0" role="tab"><span class="num">1</span>Cake base</button></li>
-        <li><button class="step-btn" data-step="1" role="tab"><span class="num">2</span>Style &amp; message</button></li>
-        <li><button class="step-btn" data-step="2" role="tab"><span class="num">3</span>Date &amp; fulfilment</button></li>
-        <li><button class="step-btn" data-step="3" role="tab"><span class="num">4</span>Review</button></li>
+      <ol class="stepper" id="stepper" aria-label="Design steps">
+        <li><button class="step-btn" data-step="0"><span class="num">1</span>Base</button></li>
+        <li><button class="step-btn" data-step="1"><span class="num">2</span>Style</button></li>
+        <li><button class="step-btn" data-step="2"><span class="num">3</span>Delivery</button></li>
+        <li><button class="step-btn" data-step="3"><span class="num">4</span>Review</button></li>
       </ol>
 
       <div id="corrections" role="status" aria-live="polite"></div>
 
       <!-- STEP 1 -->
       <section class="step-panel" data-panel="0" aria-labelledby="s1-h" tabindex="-1">
-        <h2 id="s1-h">Cake base</h2>
-        <p class="muted">Start from a suggestion, or build it from scratch.</p>
+        <h2 id="s1-h">Build your <em>base.</em></h2>
+        <p class="muted">Choose a starting design, then pick your sponge and filling.</p>
 
         <div class="field">
-          <span class="field-label">Starting suggestions</span>
+          <span class="field-label">Starting designs</span>
           <div class="swatch-row" id="preset-row"></div>
         </div>
         <div class="field">
@@ -90,12 +107,16 @@
 
       <!-- STEP 2 -->
       <section class="step-panel" data-panel="1" aria-labelledby="s2-h" tabindex="-1">
-        <h2 id="s2-h">Style &amp; message</h2>
+        <h2 id="s2-h">Finishing <em>touches.</em></h2>
         <p class="muted">Pick a frosting and finish, add decorations, and write a message.</p>
 
         <div class="field">
           <span class="field-label">Frosting colour</span>
           <div class="swatch-row" id="frosting-opts"></div>
+        </div>
+        <div class="field">
+          <span class="field-label">Piping colour</span>
+          <div class="swatch-row" id="piping-opts"></div>
         </div>
         <div class="field">
           <span class="field-label">Finish</span>
@@ -114,7 +135,7 @@
 
       <!-- STEP 3 -->
       <section class="step-panel" data-panel="2" aria-labelledby="s3-h" tabindex="-1">
-        <h2 id="s3-h">Date &amp; fulfilment</h2>
+        <h2 id="s3-h">Date &amp; <em>delivery.</em></h2>
         <p class="muted">Tell us when you'd like it and how you'll collect it.</p>
 
         <div class="field">
@@ -139,7 +160,7 @@
 
       <!-- STEP 4 -->
       <section class="step-panel" data-panel="3" aria-labelledby="s4-h" tabindex="-1">
-        <h2 id="s4-h">Review your design</h2>
+        <h2 id="s4-h">Your <em>recipe.</em></h2>
         <p class="muted">Check everything, then send your request on WhatsApp. We'll confirm availability, final price and any delivery charge in chat.</p>
 
         <div class="review-groups" id="review-groups"></div>
@@ -168,6 +189,7 @@
   <!-- Sticky mobile price/action bar -->
   <div class="sticky-bar" id="sticky-bar">
     <span class="sb-price">Est. <span class="amt" id="sb-amt"></span></span>
+    <a class="btn btn-ghost" id="sb-preview" href="#preview">Preview ↑</a>
     <button class="btn btn-primary" id="sb-action">Next →</button>
   </div>
 

@@ -31,6 +31,8 @@ export const CONFIG = {
     { id: "cocoa", name: "Midnight Cocoa", hex: "#4A2F26" },
     { id: "pistachio", name: "Pistachio", hex: "#BCCB8F" },
     { id: "lavender", name: "Lavender", hex: "#C9B6DD" },
+    { id: "cherry", name: "Morello Cherry", hex: "#972440" },
+    { id: "lemon", name: "Lemon Silk", hex: "#F3D57F" },
   ],
 
   shapes: [
@@ -47,30 +49,33 @@ export const CONFIG = {
   ],
 
   flavours: [
-    { id: "vanilla", name: "Vanilla bean", price: 0 },
-    { id: "chocolate", name: "Dark chocolate", price: 4 },
-    { id: "redvelvet", name: "Red velvet", price: 6 },
-    { id: "lemon", name: "Lemon", price: 4 },
-    { id: "carrot", name: "Carrot & spice", price: 6 },
+    { id: "vanilla", hex: "#e6bb77", name: "Vanilla bean", price: 0 },
+    { id: "chocolate", hex: "#533026", name: "Dark chocolate", price: 4 },
+    { id: "redvelvet", hex: "#97363a", name: "Red velvet", price: 6 },
+    { id: "lemon", hex: "#f0cc79", name: "Lemon", price: 4 },
+    { id: "carrot", hex: "#b87345", name: "Carrot & spice", price: 6 },
   ],
 
   // Each filling lists the flavours it is compatible with.
   fillings: [
-    { id: "none", name: "No filling", flavours: ["vanilla", "chocolate", "redvelvet", "lemon", "carrot"], price: 0 },
-    { id: "buttercream", name: "Vanilla buttercream", flavours: ["vanilla", "chocolate", "redvelvet", "lemon", "carrot"], price: 6 },
-    { id: "ganache", name: "Chocolate ganache", flavours: ["chocolate", "redvelvet"], price: 9 },
-    { id: "berry", name: "Berry compote", flavours: ["vanilla", "lemon", "redvelvet"], price: 8 },
-    { id: "lemoncurd", name: "Lemon curd", flavours: ["vanilla", "lemon"], price: 8 },
-    { id: "creamcheese", name: "Cream cheese", flavours: ["redvelvet", "carrot"], price: 8 },
+    { id: "none", hex: "#ffffff", name: "No filling", flavours: ["vanilla", "chocolate", "redvelvet", "lemon", "carrot"], price: 0 },
+    { id: "buttercream", hex: "#ffedc9", name: "Vanilla buttercream", flavours: ["vanilla", "chocolate", "redvelvet", "lemon", "carrot"], price: 6 },
+    { id: "ganache", hex: "#48211e", name: "Chocolate ganache", flavours: ["chocolate", "redvelvet"], price: 9 },
+    { id: "berry", hex: "#9f2446", name: "Berry compote", flavours: ["vanilla", "lemon", "redvelvet"], price: 8 },
+    { id: "lemoncurd", hex: "#f6bc32", name: "Lemon curd", flavours: ["vanilla", "lemon"], price: 8 },
+    { id: "creamcheese", hex: "#fff5df", name: "Cream cheese", flavours: ["redvelvet", "carrot"], price: 8 },
   ],
 
   finishes: [
     { id: "smooth", name: "Smooth buttercream", price: 0 },
     { id: "ribbed", name: "Ribbed piping", price: 8 },
     { id: "drip", name: "Chocolate drip", price: 12 },
+    { id: "vintage", name: "Vintage swags", price: 10 },
   ],
 
   decorations: [
+    { id: "cherries", name: "Morello cherries", placements: ["top", "rim"], price: 8 },
+    { id: "flowers", name: "Sugar daisies", placements: ["top", "rim"], price: 12 },
     { id: "berries", name: "Fresh berries", placements: ["top", "rim"], price: 10 },
     { id: "pearls", name: "Sugar pearls", placements: ["rim", "side"], price: 6 },
     { id: "sprinkles", name: "Confetti sprinkles", placements: ["side", "top"], price: 5 },
@@ -92,8 +97,8 @@ export const CONFIG = {
       blurb: "Raspberry buttercream, berry crown, soft and fresh.",
       design: {
         shape: "round", sizeId: "s8", flavourId: "vanilla", fillingId: "berry",
-        frostingId: "blush", finishId: "smooth",
-        decorations: [{ id: "berries", placement: "top" }, { id: "pearls", placement: "rim" }],
+        frostingId: "blush", pipingId: "vanilla", finishId: "vintage",
+        decorations: [{ id: "cherries", placement: "rim" }, { id: "berries", placement: "top" }],
       },
     },
     {
@@ -129,40 +134,40 @@ export const CONFIG = {
   // the design can be represented by the studio, so a studio shortcut is shown.
   products: [
     {
-      id: "classic-vanilla", name: "Classic Vanilla", occasion: "birthday",
+      id: "classic-vanilla", slicePhoto: "vanilla", name: "Classic Vanilla", occasion: "birthday",
       flavourId: "vanilla", fillingId: "buttercream", frostingId: "vanilla",
       startingPrice: 68, servings: 16, bestSeller: true, customizable: true,
       presetId: "vanilla-confetti",
       note: "Our everyday favourite — light vanilla sponge, silky buttercream.",
     },
     {
-      id: "dark-chocolate", name: "Dark Chocolate Drip", occasion: "celebration",
+      id: "dark-chocolate", slicePhoto: "chocolate", name: "Dark Chocolate Drip", occasion: "celebration",
       flavourId: "chocolate", fillingId: "ganache", frostingId: "cocoa",
       startingPrice: 80, servings: 16, bestSeller: true, customizable: true,
       presetId: "midnight-cocoa",
       note: "Deep chocolate sponge with ganache and a glossy drip.",
     },
     {
-      id: "berry-celebration", name: "Berry Celebration", occasion: "anniversary",
+      id: "berry-celebration", slicePhoto: "berry", name: "Berry Celebration", occasion: "anniversary",
       flavourId: "vanilla", fillingId: "berry", frostingId: "blush",
       startingPrice: 74, servings: 16, bestSeller: true, customizable: true,
       presetId: "berry-blush",
       note: "Vanilla sponge layered with berry compote and fresh fruit.",
     },
     {
-      id: "red-velvet", name: "Red Velvet", occasion: "anniversary",
+      id: "red-velvet", slicePhoto: "velvet", name: "Red Velvet", occasion: "anniversary",
       flavourId: "redvelvet", fillingId: "creamcheese", frostingId: "vanilla",
       startingPrice: 78, servings: 16, bestSeller: false, customizable: true,
       note: "Classic red velvet with tangy cream cheese.",
     },
     {
-      id: "lemon-dream", name: "Lemon Dream", occasion: "celebration",
-      flavourId: "lemon", fillingId: "lemoncurd", frostingId: "vanilla",
+      id: "lemon-dream", slicePhoto: "lemon", name: "Lemon Dream", occasion: "celebration",
+      flavourId: "lemon", fillingId: "lemoncurd", frostingId: "lemon",
       startingPrice: 72, servings: 16, bestSeller: false, customizable: true,
       note: "Zesty lemon sponge with a bright curd centre.",
     },
     {
-      id: "wedding-tier", name: "Two-Tier Celebration", occasion: "wedding",
+      id: "wedding-tier", slicePhoto: "vanilla", name: "Two-Tier Celebration", occasion: "wedding",
       flavourId: "vanilla", fillingId: "buttercream", frostingId: "vanilla",
       startingPrice: 160, servings: 45, bestSeller: false, customizable: true,
       quoteOnly: true,
@@ -176,7 +181,7 @@ export const CONFIG = {
 export const byId = (list, id) => list.find((x) => x.id === id) || null;
 
 export function money(n) {
-  return `${CONFIG.currency.symbol}${Number(n).toFixed(0)}`;
+  return `${n < 0 ? "−" : ""}${CONFIG.currency.symbol}${Math.abs(n).toFixed(0)}`;
 }
 
 /** Sizes available for a given shape. */

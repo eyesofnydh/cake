@@ -13,7 +13,15 @@ initHeader();
 // ---- Apply any starting point from the URL ---------------------------------
 const params = new URLSearchParams(location.search);
 if (params.get("preset")) State.applyPreset(params.get("preset"));
-else if (params.get("product")) State.applyProduct(params.get("product"));
+else if (params.get("product") && State.getDesign().productName !== byId(CONFIG.products, params.get("product"))?.name) State.applyProduct(params.get("product"));
+
+// Seed a linked preset once. Reloading the studio must retain later edits.
+if (params.has("preset") || params.has("product")) {
+  const studioUrl = new URL(location.href);
+  studioUrl.searchParams.delete("preset");
+  studioUrl.searchParams.delete("product");
+  history.replaceState(null, "", studioUrl);
+}
 
 // ---- 3D preview -------------------------------------------------------------
 const stage = document.getElementById("studio-stage");
@@ -22,6 +30,44 @@ const fallbackNote = document.getElementById("fallback-note");
 let viewer = null;
 
 let previewUnavailable = false;
+let currentView = params.get("view") === "slice" ? "slice" : "whole";
+
+function selectView(mode) {
+  currentView = mode;
+  const url = new URL(location.href);
+  if (mode === "slice") url.searchParams.set("view", "slice");
+  else url.searchParams.delete("view");
+  history.replaceState(null, "", url);
+  document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === mode)));
+  if (viewer?.ok) viewer.setView(mode);
+  stage.hidden = previewUnavailable && mode === "slice";
+  document.getElementById("slice-schematic").hidden = !stage.hidden;
+  renderCaption();
+  if (previewUnavailable) renderFallbackSummary();
+}
+document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => selectView(b.dataset.view)));
+const zoom = document.getElementById("preview-zoom");
+zoom.addEventListener("input", () => viewer?.setZoom(Number(zoom.value) / 100));
+
+function renderCaption() {
+  const d = State.getDesign();
+  const flavour = byId(CONFIG.flavours, d.flavourId);
+  const filling = byId(CONFIG.fillings, d.fillingId);
+  const frosting = byId(CONFIG.frostings, d.frostingId);
+  const finish = byId(CONFIG.finishes, d.finishId);
+  const size = byId(CONFIG.sizes, d.sizeId);
+  const slice = currentView === "slice";
+  document.getElementById("preview-caption-label").textContent = slice ? "Inside your cake" : "Your design";
+  document.getElementById("preview-name").textContent = slice ? flavour.name : frosting.name;
+  document.getElementById("preview-detail").textContent = `${slice ? filling.name : finish.name} · ${size.servings} servings`;
+  const price = State.price();
+  document.getElementById("preview-price").textContent = price.quoteOnly ? "Quote" : money(price.total);
+  const diagram = document.getElementById("slice-diagram");
+  diagram.style.setProperty("--crumb", flavour.hex);
+  diagram.style.setProperty("--filling", filling.id === "none" ? flavour.hex : filling.hex);
+  diagram.style.setProperty("--icing", frosting.hex);
+  diagram.setAttribute("aria-label", `${flavour.name} with ${filling.name} and ${frosting.name} frosting`);
+}
 
 async function initPreview() {
   try {
@@ -29,6 +75,8 @@ async function initPreview() {
     viewer = new CakeViewer(stage, { spinButton: document.getElementById("spin-cake") });
     if (!viewer.init()) throw new Error("3D unavailable");
     viewer.setDesign(State.getDesign());
+    viewer.setZoom(Number(zoom.value) / 100);
+    selectView(currentView);
     requestAnimationFrame(() => {
       poster.classList.add("hidden");
       viewer.startIntro();
@@ -36,7 +84,8 @@ async function initPreview() {
   } catch {
     previewUnavailable = true;
     document.querySelector(".preview-tools").hidden = true;
-    renderFallbackSummary();
+    document.querySelector(".preview-zoom").hidden = true;
+    selectView(currentView);
   }
 }
 
@@ -45,18 +94,23 @@ function renderFallbackSummary() {
   const shape = byId(CONFIG.shapes, d.shape).name;
   const frosting = byId(CONFIG.frostings, d.frostingId).name;
   const finish = byId(CONFIG.finishes, d.finishId).name;
-  const details = [`${shape} cake`, frosting, finish, ...d.decorations.map((x) => byId(CONFIG.decorations, x.id).name)];
+  const details = [`${shape} cake`, frosting, finish, `${byId(CONFIG.frostings, d.pipingId)?.name || frosting} piping`, ...d.decorations.map((x) => byId(CONFIG.decorations, x.id).name)];
   if (d.message) details.push(`“${d.message}”`);
   const sample = CONFIG.products.find((p) => p.name === d.productName)
     || CONFIG.products.find((p) => p.frostingId === d.frostingId) || CONFIG.products[0];
   poster.querySelector("img").src = `assets/cakes/${sample.id}-640.webp`;
   fallbackNote.hidden = false;
-  fallbackNote.textContent = `Sample photo · 3D unavailable. Your design: ${details.join(" · ")}.`;
+  const display = currentView === "slice" ? "Layer illustration" : "Example cake photo";
+  fallbackNote.textContent = `${display} · 3D unavailable. Your design: ${details.join(" · ")}.`;
 }
 
 document.getElementById("rot-left").addEventListener("click", () => viewer?.rotateBy(-0.6));
 document.getElementById("rot-right").addEventListener("click", () => viewer?.rotateBy(0.6));
-document.getElementById("reset-view").addEventListener("click", () => viewer?.resetView());
+document.getElementById("reset-view").addEventListener("click", () => {
+  zoom.value = "100";
+  viewer?.setZoom(1);
+  viewer?.resetView();
+});
 
 // ---- Build option groups ----------------------------------------------------
 const el = (id) => document.getElementById(id);
@@ -126,7 +180,7 @@ function renderFlavours() {
   const d = State.getDesign();
   CONFIG.flavours.forEach((f) => {
     wrap.appendChild(optionButton({
-      label: f.name, sub: f.price ? `+${money(f.price)}` : "",
+      label: f.name, sub: f.price ? `+${money(f.price)}` : "Included",
       pressed: d.flavourId === f.id,
       onClick: () => { const corr = State.update({ flavourId: f.id }); showCorrections(corr); },
     }));
@@ -149,28 +203,35 @@ function renderFillings() {
   });
 }
 
-function renderFrostings() {
-  const wrap = el("frosting-opts"); wrap.innerHTML = "";
+function renderPalette(container, key, title, palette) {
+  const row = el(container);
   const d = State.getDesign();
-  CONFIG.frostings.forEach((f) => {
-    const b = document.createElement("button");
-    b.className = "swatch-lg"; b.type = "button";
-    b.setAttribute("aria-pressed", String(d.frostingId === f.id));
-    b.setAttribute("aria-label", `Frosting: ${f.name}`);
-    b.innerHTML = `<span class="dot" style="background:${f.hex}"></span><span class="lbl">${f.name}</span>`;
-    b.addEventListener("click", () => State.update({ frostingId: f.id }));
-    wrap.appendChild(b);
+  row.replaceChildren();
+  palette.forEach((colour) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "swatch-lg";
+    button.setAttribute("aria-label", `${title}: ${colour.name}`);
+    button.setAttribute("aria-pressed", String(d[key] === colour.id));
+    button.innerHTML = `<span class="dot" style="background:${colour.hex}"></span><span class="lbl">${colour.name}</span>`;
+    button.addEventListener("click", () => State.update({ [key]: colour.id }));
+    row.appendChild(button);
   });
+}
+
+function renderFrostings() {
+  renderPalette("frosting-opts", "frostingId", "Frosting", CONFIG.frostings);
+  const match = { id: "match", name: "Match frosting", hex: byId(CONFIG.frostings, State.getDesign().frostingId).hex };
+  renderPalette("piping-opts", "pipingId", "Piping", [match, ...CONFIG.frostings]);
 }
 
 function renderFinishes() {
   const wrap = el("finish-opts"); wrap.innerHTML = "";
   const d = State.getDesign();
   CONFIG.finishes.forEach((f) => {
-    const heartNote = d.shape === "heart" && f.id !== "smooth";
     wrap.appendChild(optionButton({
       label: f.name,
-      sub: (f.price ? `+${money(f.price)}` : "No charge") + (heartNote ? " · shown as a note on heart cakes" : ""),
+      sub: f.price ? `+${money(f.price)}` : "Included",
       pressed: d.finishId === f.id,
       onClick: () => State.update({ finishId: f.id }),
     }));
@@ -187,7 +248,7 @@ function renderDecorations() {
     const placements = placementsForDecoration(deco.id);
     item.innerHTML = `
       <div class="deco-top">
-        <label><input type="checkbox" ${chosen ? "checked" : ""} aria-describedby="deco-${deco.id}-sub"> ${deco.name}</label>
+        <label><input type="checkbox" ${chosen ? "checked" : ""} aria-label="${deco.name}"> ${deco.name}</label>
         <span class="deco-price">+${money(deco.price)}</span>
       </div>
       <div class="placement-row ${chosen ? "" : "hidden"}" role="group" aria-label="${deco.name} placement" id="deco-${deco.id}-pl"></div>`;
@@ -284,8 +345,17 @@ function renderReview() {
 function reviewGroup(title, rows, stepTo) {
   const g = document.createElement("div");
   g.className = "review-group";
-  g.innerHTML = `<h3>${title} <button class="edit-link" type="button">Edit</button></h3>` +
-    rows.map(([k, v]) => `<div class="review-row"><dt>${k}</dt><dd>${v ?? "—"}</dd></div>`).join("");
+  g.innerHTML = `<h3>${title} <button class="edit-link" type="button">Edit</button></h3><dl></dl>`;
+  const list = g.querySelector("dl");
+  for (const [key, value] of rows) {
+    const row = document.createElement("div");
+    row.className = "review-row";
+    const label = document.createElement("dt"), detail = document.createElement("dd");
+    label.textContent = key;
+    detail.textContent = value ?? "—";
+    row.append(label, detail);
+    list.appendChild(row);
+  }
   g.querySelector(".edit-link").addEventListener("click", () => goTo(stepTo));
   return g;
 }
@@ -313,8 +383,14 @@ function goTo(n, focus = true) {
     const panel = panels[step];
     panel.setAttribute("tabindex", "-1");
     panel.focus({ preventScroll: true });
-    if (window.matchMedia("(max-width: 920px)").matches) {
-      el("options").scrollIntoView({ block: "start", behavior: "instant" });
+    const url = new URL(location.href);
+    if (step) url.searchParams.set("step", String(step));
+    else url.searchParams.delete("step");
+    history.replaceState(null, "", url);
+    const options = el("options");
+    if (options.getBoundingClientRect().top < document.querySelector(".site-header").offsetHeight ||
+        options.getBoundingClientRect().top > window.innerHeight * .45) {
+      options.scrollIntoView({ block: "start", behavior: "instant" });
     }
   }
 }
@@ -339,6 +415,7 @@ sbAction.addEventListener("click", () => {
 
 // ---- WhatsApp + copy --------------------------------------------------------
 function sendWhatsApp() {
+  if (!validateDate()) { goTo(2); dateInput.focus(); return; }
   openWhatsApp(State.getDesign());
   toast("Opening WhatsApp — review the draft, then send it yourself.");
 }
@@ -359,6 +436,9 @@ el("start-over").addEventListener("click", () => {
 
 // ---- Re-render everything on state change -----------------------------------
 function renderAll() {
+  const focusGroup = document.activeElement?.closest(".options, .swatch-row, #deco-opts");
+  const focusIndex = focusGroup ? [...focusGroup.querySelectorAll("button,input")].indexOf(document.activeElement) : -1;
+  renderCaption();
   renderPresets();
   renderShapes();
   renderSizes();
@@ -368,6 +448,7 @@ function renderAll() {
   renderFinishes();
   renderDecorations();
   renderMessage();
+  if (focusIndex >= 0) focusGroup.querySelectorAll("button,input")[focusIndex]?.focus({ preventScroll: true });
   renderFulfilment();
   syncSticky();
   if (step === 3) renderReview();
