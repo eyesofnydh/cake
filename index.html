@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cake Plus — Design your cake in 3D, order on WhatsApp</title>
+  <meta name="description" content="Premium celebration cakes you design in 3D. Rotate your cake, pick your frosting, add decorations and a message, then send your design to Cake Plus on WhatsApp." />
+  <meta property="og:title" content="Cake Plus — Make it yours" />
+  <meta property="og:description" content="Design a cake in 3D and order it on WhatsApp." />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Text:ital@0;1&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <nav class="nav wrap" aria-label="Primary">
+      <a href="index.html" class="wordmark">Cake<b>Plus</b></a>
+      <ul class="nav-links" id="nav-links">
+        <li><a href="shop.html">Shop Cakes</a></li>
+        <li><a href="studio.html">Design My Cake</a></li>
+        <li><a href="#delivery">Delivery &amp; Pickup</a></li>
+      </ul>
+      <div class="nav-cta">
+        <a href="studio.html" class="btn btn-primary">Design My Cake</a>
+        <button class="menu-toggle" aria-label="Menu" aria-expanded="false" aria-controls="nav-links"><span></span><span></span><span></span></button>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- HERO -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">Celebration cakes, designed by you</p>
+          <h1 id="hero-title">Make it <em>yours.</em></h1>
+          <p class="hero-lede">Rotate your cake in 3D, pick your frosting, add decorations and a personal message, then send your design on WhatsApp.</p>
+          <div class="hero-actions">
+            <a href="studio.html" class="btn btn-primary btn-lg">Design My Cake</a>
+            <a href="shop.html" class="btn btn-secondary btn-lg">Shop Cakes</a>
+          </div>
+          <div class="hero-controls" id="hero-controls">
+            <div class="swatches" role="group" aria-label="Try a frosting colour" id="hero-swatches"></div>
+            <div class="rotate-btns" role="group" aria-label="Rotate the cake">
+              <button class="icon-btn" id="rot-left" aria-label="Rotate left">↺</button>
+              <button class="icon-btn" id="rot-right" aria-label="Rotate right">↻</button>
+            </div>
+            <span class="drag-hint" aria-hidden="true">↔ Drag to rotate</span>
+          </div>
+        </div>
+
+        <div class="hero-stage">
+          <div class="cake-stage" id="hero-stage">
+            <div class="cake-poster" id="hero-poster" aria-hidden="true"><div class="poster-cake"></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SHOP BY OCCASION -->
+    <section id="occasions" aria-labelledby="occ-title">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="eyebrow">Find a reason</p>
+          <h2 id="occ-title">Shop by occasion</h2>
+          <p class="muted">Every cake can be customised — start from an occasion and make it your own.</p>
+        </div>
+        <div class="grid grid-4 reveal" id="occasion-grid"></div>
+      </div>
+    </section>
+
+    <!-- BEST SELLERS -->
+    <section class="bg-blush" aria-labelledby="best-title">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="eyebrow">Loved by regulars</p>
+          <h2 id="best-title">Best sellers</h2>
+        </div>
+        <div class="grid grid-3 reveal" id="bestsellers-grid"></div>
+      </div>
+    </section>
+
+    <!-- STUDIO FEATURE -->
+    <section aria-labelledby="studio-title">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="eyebrow">The 3D cake studio</p>
+          <h2 id="studio-title">Start from a design, make it yours</h2>
+          <p class="muted">Open a curated design in the studio, then change the frosting, finish, decorations and message.</p>
+        </div>
+        <div class="grid grid-3 reveal" id="preset-grid"></div>
+      </div>
+    </section>
+
+    <!-- GALLERY + REVIEWS -->
+    <section class="bg-cocoa" aria-labelledby="gallery-title">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="eyebrow">From our kitchen</p>
+          <h2 id="gallery-title">Recent cakes &amp; kind words</h2>
+        </div>
+        <div class="grid grid-2 reveal" style="align-items:start">
+          <div class="gallery" id="gallery"></div>
+          <div class="grid" id="reviews" style="gap:1rem"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DELIVERY & PICKUP -->
+    <section id="delivery" aria-labelledby="delivery-title">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="eyebrow">Good to know</p>
+          <h2 id="delivery-title">Delivery &amp; pickup</h2>
+        </div>
+        <div class="info-grid reveal" id="info-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" id="site-footer"></footer>
+
+  <script type="module" src="js/home.js"></script>
+</body>
+</html>

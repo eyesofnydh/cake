@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Cake Studio — Design your cake in 3D | Cake Plus</title>
+  <meta name="description" content="Design your cake in 3D: shape, size, flavour, frosting, finish, decorations and a personal message. Review the estimated total and send your design on WhatsApp." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Text:ital@0;1&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/studio.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#options">Skip to options</a>
+
+  <header class="site-header">
+    <nav class="nav wrap" aria-label="Primary">
+      <a href="index.html" class="wordmark">Cake<b>Plus</b></a>
+      <ul class="nav-links" id="nav-links">
+        <li><a href="shop.html">Shop Cakes</a></li>
+        <li><a href="studio.html" aria-current="page">Design My Cake</a></li>
+        <li><a href="index.html#delivery">Delivery &amp; Pickup</a></li>
+      </ul>
+      <div class="nav-cta">
+        <button class="btn btn-ghost" id="start-over">Start over</button>
+        <button class="menu-toggle" aria-label="Menu" aria-expanded="false" aria-controls="nav-links"><span></span><span></span><span></span></button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="studio">
+    <!-- PREVIEW -->
+    <div class="studio-preview">
+      <div class="cake-stage" id="studio-stage" style="width:100%;height:100%">
+        <div class="cake-poster" id="studio-poster" aria-hidden="true"><div class="poster-cake"></div></div>
+      </div>
+      <div class="preview-tools">
+        <button class="icon-btn" id="rot-left" aria-label="Rotate left">↺</button>
+        <button class="icon-btn" id="rot-right" aria-label="Rotate right">↻</button>
+        <button class="btn btn-ghost" id="reset-view"><span class="btn-reset-label">Reset view</span><span aria-hidden="true" style="margin-left:2px">⟳</span></button>
+      </div>
+      <p id="fallback-note" class="notice" hidden style="margin-top:1rem;max-width:30rem"></p>
+    </div>
+
+    <!-- OPTIONS -->
+    <div class="studio-options" id="options">
+      <ol class="stepper" id="stepper" role="tablist" aria-label="Design steps">
+        <li><button class="step-btn" data-step="0" role="tab"><span class="num">1</span>Cake base</button></li>
+        <li><button class="step-btn" data-step="1" role="tab"><span class="num">2</span>Style &amp; message</button></li>
+        <li><button class="step-btn" data-step="2" role="tab"><span class="num">3</span>Date &amp; fulfilment</button></li>
+        <li><button class="step-btn" data-step="3" role="tab"><span class="num">4</span>Review</button></li>
+      </ol>
+
+      <div id="corrections" role="status" aria-live="polite"></div>
+
+      <!-- STEP 1 -->
+      <section class="step-panel" data-panel="0" aria-labelledby="s1-h" tabindex="-1">
+        <h2 id="s1-h">Cake base</h2>
+        <p class="muted">Start from a suggestion, or build it from scratch.</p>
+
+        <div class="field">
+          <span class="field-label">Starting suggestions</span>
+          <div class="swatch-row" id="preset-row"></div>
+        </div>
+        <div class="field">
+          <span class="field-label">Shape</span>
+          <div class="options" id="shape-opts"></div>
+        </div>
+        <div class="field">
+          <span class="field-label">Size <span class="field-hint">weight · servings · price</span></span>
+          <div class="options" id="size-opts"></div>
+        </div>
+        <div class="field">
+          <span class="field-label">Flavour</span>
+          <div class="options" id="flavour-opts"></div>
+        </div>
+        <div class="field">
+          <span class="field-label">Filling</span>
+          <div class="options" id="filling-opts"></div>
+        </div>
+      </section>
+
+      <!-- STEP 2 -->
+      <section class="step-panel" data-panel="1" aria-labelledby="s2-h" tabindex="-1">
+        <h2 id="s2-h">Style &amp; message</h2>
+        <p class="muted">Pick a frosting and finish, add decorations, and write a message.</p>
+
+        <div class="field">
+          <span class="field-label">Frosting colour</span>
+          <div class="swatch-row" id="frosting-opts"></div>
+        </div>
+        <div class="field">
+          <span class="field-label">Finish</span>
+          <div class="options" id="finish-opts"></div>
+        </div>
+        <div class="field">
+          <span class="field-label">Decorations</span>
+          <div id="deco-opts"></div>
+        </div>
+        <div class="field">
+          <label for="msg-input">Personal message <span class="field-hint" id="msg-hint"></span></label>
+          <input type="text" id="msg-input" class="text-input" placeholder="e.g. Happy Birthday" />
+          <div class="char-count" id="char-count"></div>
+        </div>
+      </section>
+
+      <!-- STEP 3 -->
+      <section class="step-panel" data-panel="2" aria-labelledby="s3-h" tabindex="-1">
+        <h2 id="s3-h">Date &amp; fulfilment</h2>
+        <p class="muted">Tell us when you'd like it and how you'll collect it.</p>
+
+        <div class="field">
+          <label for="date-input">Preferred date</label>
+          <input type="date" id="date-input" class="text-input" />
+          <p class="error-text" id="date-error" hidden><span aria-hidden="true">⚠</span><span></span></p>
+          <p class="muted" style="font-size:0.85rem;margin-top:0.4rem" id="leadtime-note"></p>
+        </div>
+        <div class="field">
+          <span class="field-label">How will you get it?</span>
+          <div class="radio-row" id="fulfilment-opts">
+            <button class="radio-tile" data-f="pickup" aria-pressed="true"><strong>Pickup</strong><br><span class="muted" style="font-size:0.85rem" id="pickup-sub"></span></button>
+            <button class="radio-tile" data-f="delivery" aria-pressed="false"><strong>Delivery</strong><br><span class="muted" style="font-size:0.85rem">We'll confirm coverage</span></button>
+          </div>
+        </div>
+        <div class="field" id="delivery-field" hidden>
+          <label for="area-input">Delivery area or PIN code</label>
+          <input type="text" id="area-input" class="text-input" placeholder="e.g. Harbourside / 50123" />
+          <p class="muted" style="font-size:0.85rem;margin-top:0.4rem">We serve: <span id="areas-list"></span>. Final delivery charge confirmed in chat.</p>
+        </div>
+      </section>
+
+      <!-- STEP 4 -->
+      <section class="step-panel" data-panel="3" aria-labelledby="s4-h" tabindex="-1">
+        <h2 id="s4-h">Review your design</h2>
+        <p class="muted">Check everything, then send your request on WhatsApp. We'll confirm availability, final price and any delivery charge in chat.</p>
+
+        <div class="review-groups" id="review-groups"></div>
+
+        <div class="review-group" style="margin-top:1.2rem">
+          <h3>Estimated total</h3>
+          <ul class="price-lines" id="price-lines"></ul>
+          <div class="price-total"><span id="total-label">Estimated total</span><span class="amt" id="total-amt"></span></div>
+          <p class="muted" style="font-size:0.85rem;margin-top:0.6rem">This is an estimate. The bakery confirms the final quote in chat.</p>
+        </div>
+
+        <div class="step-nav" style="flex-direction:column;gap:0.7rem">
+          <button class="btn btn-wa btn-lg" id="wa-send" style="width:100%">Send order request on WhatsApp</button>
+          <button class="btn btn-ghost" id="copy-order" style="width:100%">Copy order details</button>
+        </div>
+      </section>
+
+      <!-- STEP NAV -->
+      <div class="step-nav">
+        <button class="btn btn-ghost" id="prev-step">← Back</button>
+        <button class="btn btn-primary desktop-review-btn" id="next-step">Next →</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Sticky mobile price/action bar -->
+  <div class="sticky-bar" id="sticky-bar">
+    <span class="sb-price">Est. <span class="amt" id="sb-amt"></span></span>
+    <button class="btn btn-primary" id="sb-action">Next →</button>
+  </div>
+
+  <script type="module" src="js/studio.js"></script>
+</body>
+</html>
